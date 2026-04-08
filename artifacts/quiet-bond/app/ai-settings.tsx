@@ -83,7 +83,7 @@ export default function AISettingsScreen() {
           />
         </View>
 
-        <Pressable style={[styles.link, { borderColor: colors.border }]} onPress={() => router.push("/(tabs)/conversations")}>
+        <Pressable style={[styles.link, { borderColor: colors.border }]} onPress={() => router.push("/(tabs)")}>
           <Text style={[styles.linkText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>View all AI conversations</Text>
           <ChevronRight size={16} color={colors.accent} />
         </Pressable>
