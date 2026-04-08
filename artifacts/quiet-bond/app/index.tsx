@@ -1,10 +1,10 @@
 import { Redirect } from "expo-router";
-import { useApp } from "@/contexts/AppContext";
+import { useAuth } from "@/lib/auth";
 
 export default function RootIndex() {
-  const { onboardingDone } = useApp();
-  if (onboardingDone) {
-    return <Redirect href="/(tabs)" />;
-  }
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (isAuthenticated) return <Redirect href="/(tabs)" />;
   return <Redirect href="/onboarding" />;
 }
