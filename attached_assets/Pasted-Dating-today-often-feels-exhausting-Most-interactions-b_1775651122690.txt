@@ -1,0 +1,41 @@
+Dating today often feels exhausting. Most interactions begin with surface-level judgments—primarily based on appearance—because it’s difficult to truly understand someone’s values, personality, or intentions without spending time talking to them in person. And while that’s understandable, it also leads to mismatches, awkward conversations, and wasted time.
+
+We want to change that.
+
+Our idea is simple: instead of you doing all the initial filtering and small talk, we do it for you—intelligently and meaningfully.
+
+We start by asking you a series of thoughtful questions designed to define who you are as an individual. These include aspects of your personal life, your values, what you’re looking for in a partner, your expectations (including things like career, finances, and responsibilities), as well as your preferences, dislikes, and “icks.” The goal is to deeply understand your personality and what truly matters to you—without the pressure of being judged.
+
+Based on this, we match you only with people who genuinely align with your values, energy, and outlook on life.
+
+But we take it a step further.
+
+Using advanced conversational AI powered by retrieval-augmented generation (RAG) and voice technology (like ElevenLabs), we create a personalized AI clone of you. This clone reflects your personality, communication style, and even your voice through voice cloning.
+
+Here’s how it works:
+
+* When a match is found, your AI agent interacts with the other person’s AI agent—not you directly.
+* These agents have real, natural conversations using your personality and voice, making interactions feel authentic yet pressure-free.
+* This removes awkwardness and allows both sides to explore compatibility without overexposure or premature judgment.
+
+At this stage, neither person can see the other’s full profile. You’re interacting purely based on conversation, values, and vibe.
+
+If you like how the conversation goes, you can “swipe right.” A notification is then sent to the other person, letting them know someone is interested.
+
+They can then choose to:
+
+* Talk to your AI agent themselves, or
+* Accept the match based on interest
+
+If both sides feel a connection, only then do you unlock direct communication and gain access to each other’s profiles.
+
+From there, it’s up to you—continue the conversation, meet, and build something real.
+
+The entire system is designed to:
+
+* Prioritize compatibility over appearance
+* Reduce awkward first interactions
+* Save time and emotional energy
+* Help you connect with people who truly match your values and vibe
+
+In short, we help you meet the right people—not just more people.

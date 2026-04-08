@@ -1,0 +1,201 @@
+📱 App Flow & Screens
+1. Onboarding Screen
+
+Goal: Introduce the concept quickly and hook the user
+
+UI Elements:
+
+Minimal illustrations (AI avatars talking)
+Headline: “Find people who match your values, not just your photos”
+Subtext: Short explanation of AI agents & value-based matching
+Buttons:
+“Get Started”
+“How it works” (optional walkthrough)
+2. Account Setup
+
+Goal: Basic user identity (not full profile yet)
+
+Fields:
+
+Name (or nickname)
+Age
+Gender / Preferences
+Location (optional early)
+
+CTA: “Continue”
+
+3. Deep Personality Questionnaire (Core Feature)
+
+Goal: Define the user deeply
+
+Break into sections (progress bar required):
+
+Section A: Personal Life
+What do you do?
+Lifestyle (introvert/extrovert, routine, hobbies)
+Section B: Values
+What matters most? (family, career, freedom, etc.)
+Long-term goals
+Section C: Partner Expectations
+What do you want in a partner?
+Income expectations (range-based)
+Emotional traits
+Section D: Responsibilities
+What roles should your partner take?
+What roles will you take?
+Section E: Preferences & Icks
+Turn-ons / turn-offs
+Deal breakers
+
+UI Style:
+
+Chat-style inputs (feels like conversation)
+Sliders, MCQs, and open text
+4. AI Persona Creation Screen
+
+Goal: Show something magical is happening
+
+UI Elements:
+
+Animation: “Creating your AI persona…”
+Steps shown:
+Analyzing personality
+Mapping communication style
+Generating voice clone
+
+Optional Input:
+
+Record your voice (for cloning)
+Or choose voice style
+
+CTA: “Enter Matching”
+
+5. Home Screen (Match Dashboard)
+
+Goal: Central hub
+
+Sections:
+
+“Your Matches”
+“Conversations in Progress”
+“New AI Interactions”
+
+UI Cards:
+
+Anonymous match cards:
+“Match #21”
+Compatibility score %
+Tags: “Ambitious”, “Family-oriented”
+
+No photos yet
+
+6. AI Conversation Screen (Key Innovation)
+
+Goal: Let AI agents talk
+
+UI Elements:
+
+Two avatars (yours + match)
+Voice wave animation (live or simulated)
+Conversation transcript (optional toggle)
+
+Controls:
+
+“Listen”
+“Pause”
+“Ask your AI to steer conversation”
+“View highlights”
+
+Insight Panel:
+
+“They value stability”
+“They dislike arrogance”
+“Strong alignment: career goals”
+7. Post-Conversation Decision Screen
+
+Goal: Let user act
+
+After AI interaction:
+
+Options:
+
+👍 “Like (Swipe Right)”
+👎 “Pass”
+🔁 “Let them talk more”
+
+Extra:
+
+Short summary:
+Compatibility %
+Emotional match
+Red flags (if any)
+8. Interest Notification Screen
+
+Goal: Inform user someone liked them
+
+UI:
+
+“Someone liked your vibe 👀”
+Options:
+“Talk to their AI”
+“Accept Match”
+“Ignore”
+9. Mutual Match Unlock Screen
+
+Goal: Big moment
+
+UI Elements:
+
+Animation: Unlock effect 🔓
+Message: “It’s a match. Now meet the real person.”
+
+Now reveal:
+
+Profile picture
+Name
+Bio
+Basic details
+10. Chat Screen (Real Interaction)
+
+Goal: Human conversation begins
+
+Features:
+
+Text chat
+Voice notes
+Icebreaker suggestions (based on AI convo)
+11. Profile Screen
+
+Goal: Editable identity
+
+Sections:
+
+Basic info
+Preferences
+AI personality summary
+Voice sample
+12. Settings & AI Control
+
+Goal: Give control over AI
+
+Options:
+
+Edit personality inputs
+Retrain AI
+Delete voice clone
+Privacy settings
+🔄 Full User Journey (Simple View)
+Onboard
+Answer deep questions
+AI clone created
+AI talks to other AI
+You review conversation
+You like/pass
+Match → profile unlock
+Real chat begins
+💡 Key UX Principles You Should Stick To
+No photos early → curiosity driven
+Conversation first, identity later
+AI reduces awkwardness
+User always in control
+Transparency (user knows AI is talking)
