@@ -46,6 +46,7 @@ function getClientId(): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loginInProgress, setLoginInProgress] = useState(false);
 
   const discovery = AuthSession.useAutoDiscovery(ISSUER_URL);
   const redirectUri = AuthSession.makeRedirectUri();
@@ -92,14 +93,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchUser]);
 
   useEffect(() => {
-    if (response?.type !== "success" || !request?.codeVerifier) return;
+    if (!response) return;
+
+    if (response.type === "dismiss" || response.type === "cancel") {
+      setLoginInProgress(false);
+      return;
+    }
+
+    if (response.type !== "success" || !request?.codeVerifier) {
+      setLoginInProgress(false);
+      return;
+    }
 
     const { code, state } = response.params;
 
     (async () => {
       try {
         const apiBase = getApiBaseUrl();
-        if (!apiBase) return;
+        if (!apiBase) {
+          setLoginInProgress(false);
+          return;
+        }
 
         const exchangeRes = await fetch(`${apiBase}/api/mobile-auth/token-exchange`, {
           method: "POST",
@@ -114,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (!exchangeRes.ok) {
-          setIsLoading(false);
+          setLoginInProgress(false);
           return;
         }
 
@@ -124,13 +138,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await fetchUser();
         }
       } catch {
-        setIsLoading(false);
+        setLoginInProgress(false);
       }
     })();
   }, [response, request, redirectUri, fetchUser]);
 
   const login = useCallback(async () => {
     if (!request) return;
+    setLoginInProgress(true);
     await promptAsync();
   }, [promptAsync, request]);
 
@@ -151,7 +166,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading: isLoading || loginInProgress,
+        isAuthenticated: !!user,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
