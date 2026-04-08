@@ -48,9 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const discovery = AuthSession.useAutoDiscovery(ISSUER_URL);
-
   const redirectUri = AuthSession.makeRedirectUri();
-
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
       clientId: getClientId(),
@@ -101,10 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const apiBase = getApiBaseUrl();
-        if (!apiBase) {
-          console.error("API base URL is not configured.");
-          return;
-        }
+        if (!apiBase) return;
 
         const exchangeRes = await fetch(`${apiBase}/api/mobile-auth/token-exchange`, {
           method: "POST",
@@ -119,7 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (!exchangeRes.ok) {
-          console.error("Token exchange failed:", exchangeRes.status);
           setIsLoading(false);
           return;
         }
@@ -127,23 +121,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await exchangeRes.json();
         if (data.token) {
           await SecureStore.setItemAsync(AUTH_TOKEN_KEY, data.token);
-          setIsLoading(true);
           await fetchUser();
         }
-      } catch (err) {
-        console.error("Token exchange error:", err);
+      } catch {
         setIsLoading(false);
       }
     })();
   }, [response, request, redirectUri, fetchUser]);
 
   const login = useCallback(async () => {
-    try {
-      await promptAsync();
-    } catch (err) {
-      console.error("Login error:", err);
-    }
-  }, [promptAsync]);
+    if (!request) return;
+    await promptAsync();
+  }, [promptAsync, request]);
 
   const logout = useCallback(async () => {
     try {
@@ -155,7 +144,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-    } catch {
     } finally {
       await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
       setUser(null);
@@ -163,15 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        isAuthenticated: !!user,
-        login,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
