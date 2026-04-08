@@ -2,13 +2,21 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { ArrowRight, Sparkles } from "lucide-react-native";
 import React from "react";
-import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/lib/auth";
 
 export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { login, isLoading, isAuthenticated } = useAuth();
+
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      router.replace("/account-setup");
+    }
+  }, [isAuthenticated]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -52,16 +60,23 @@ export default function OnboardingScreen() {
 
         <View style={styles.buttons}>
           <Pressable
-            style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.accent, opacity: pressed ? 0.85 : 1 }]}
-            onPress={() => router.push("/account-setup")}
+            style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.accent, opacity: (pressed || isLoading) ? 0.75 : 1 }]}
+            onPress={login}
+            disabled={isLoading}
           >
-            <Text style={[styles.primaryBtnText, { color: colors.primaryForeground, fontFamily: "Inter_600SemiBold" }]}>Get Started</Text>
-            <ArrowRight size={18} color={colors.primaryForeground} />
+            {isLoading ? (
+              <ActivityIndicator color={colors.primaryForeground} size="small" />
+            ) : (
+              <>
+                <Text style={[styles.primaryBtnText, { color: colors.primaryForeground, fontFamily: "Inter_600SemiBold" }]}>Get Started</Text>
+                <ArrowRight size={18} color={colors.primaryForeground} />
+              </>
+            )}
           </Pressable>
 
           <Pressable
             style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.6 : 1 }]}
-            onPress={() => router.push("/account-setup")}
+            onPress={login}
           >
             <Text style={[styles.ghostBtnText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>How it works</Text>
           </Pressable>
