@@ -18,6 +18,13 @@ export default function OnboardingScreen() {
     }
   }, [isAuthenticated]);
 
+  const handleStart = async () => {
+    const granted = await login();
+    if (granted) {
+      router.replace("/(tabs)");
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <LinearGradient
@@ -76,7 +83,7 @@ export default function OnboardingScreen() {
               styles.primaryBtn,
               { backgroundColor: colors.accent, opacity: pressed || isLoading ? 0.75 : 1 },
             ]}
-            onPress={login}
+            onPress={handleStart}
             disabled={isLoading}
           >
             {isLoading ? (
@@ -93,7 +100,7 @@ export default function OnboardingScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.6 : 1 }]}
-            onPress={login}
+            onPress={handleStart}
           >
             <Text style={[styles.ghostBtnText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
               How it works

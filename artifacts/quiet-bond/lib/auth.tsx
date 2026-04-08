@@ -20,7 +20,7 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: () => Promise<void>;
+  login: () => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
@@ -28,7 +28,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   isLoading: true,
   isAuthenticated: false,
-  login: async () => {},
+  login: async () => false,
   logout: async () => {},
 });
 
@@ -93,27 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchUser]);
 
   useEffect(() => {
-    if (!response) return;
-
-    if (response.type === "dismiss" || response.type === "cancel") {
-      setLoginInProgress(false);
-      return;
-    }
-
-    if (response.type !== "success" || !request?.codeVerifier) {
-      setLoginInProgress(false);
-      return;
-    }
+    if (!response || response.type !== "success" || !request?.codeVerifier) return;
 
     const { code, state } = response.params;
 
     (async () => {
       try {
         const apiBase = getApiBaseUrl();
-        if (!apiBase) {
-          setLoginInProgress(false);
-          return;
-        }
+        if (!apiBase) return;
 
         const exchangeRes = await fetch(`${apiBase}/api/mobile-auth/token-exchange`, {
           method: "POST",
@@ -127,10 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }),
         });
 
-        if (!exchangeRes.ok) {
-          setLoginInProgress(false);
-          return;
-        }
+        if (!exchangeRes.ok) return;
 
         const data = await exchangeRes.json();
         if (data.token) {
@@ -138,15 +122,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await fetchUser();
         }
       } catch {
-        setLoginInProgress(false);
       }
     })();
   }, [response, request, redirectUri, fetchUser]);
 
-  const login = useCallback(async () => {
-    if (!request) return;
+  const login = useCallback(async (): Promise<boolean> => {
+    if (!request) return false;
     setLoginInProgress(true);
-    await promptAsync();
+    try {
+      const result = await promptAsync();
+      return result.type === "success";
+    } catch {
+      return false;
+    } finally {
+      setLoginInProgress(false);
+    }
   }, [promptAsync, request]);
 
   const logout = useCallback(async () => {
