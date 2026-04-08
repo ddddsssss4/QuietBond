@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -46,7 +45,6 @@ export default function AICreationScreen() {
 
   const handleEnter = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.replace("/(tabs)");
   };
 
   return (

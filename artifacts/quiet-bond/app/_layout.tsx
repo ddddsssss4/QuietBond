@@ -32,13 +32,6 @@ function RootLayoutNav() {
       <Stack.Screen name="account-setup" />
       <Stack.Screen name="quiz" />
       <Stack.Screen name="ai-creation" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="ai-conversation/[id]" />
-      <Stack.Screen name="decision/[id]" />
-      <Stack.Screen name="notification" />
-      <Stack.Screen name="match-unlock/[id]" options={{ animation: "fade" }} />
-      <Stack.Screen name="chat/[id]" />
-      <Stack.Screen name="ai-settings" />
     </Stack>
   );
 }
