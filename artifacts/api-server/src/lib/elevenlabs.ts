@@ -110,7 +110,7 @@ Guidelines:
         },
         tts: {
           voice_id: voiceId,
-          model_id: "eleven_flash_v2_5",
+          model_id: "eleven_turbo_v2",
           stability: 0.5,
           similarity_boost: 0.8,
           optimize_streaming_latency: 3,
