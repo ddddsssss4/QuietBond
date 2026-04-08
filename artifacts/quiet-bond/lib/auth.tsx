@@ -1,7 +1,31 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
 const AUTH_TOKEN_KEY = "auth_session_token";
+
+const tokenStorage = {
+  async get(key: string): Promise<string | null> {
+    if (Platform.OS === "web") {
+      return localStorage.getItem(key);
+    }
+    return SecureStore.getItemAsync(key);
+  },
+  async set(key: string, value: string): Promise<void> {
+    if (Platform.OS === "web") {
+      localStorage.setItem(key, value);
+      return;
+    }
+    return SecureStore.setItemAsync(key, value);
+  },
+  async remove(key: string): Promise<void> {
+    if (Platform.OS === "web") {
+      localStorage.removeItem(key);
+      return;
+    }
+    return SecureStore.deleteItemAsync(key);
+  },
+};
 
 interface User {
   id: string;
@@ -47,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchUser = useCallback(async () => {
     try {
-      const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+      const token = await tokenStorage.get(AUTH_TOKEN_KEY);
       if (!token) {
         setUser(null);
         setIsLoading(false);
@@ -61,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.user) {
         setUser(data.user);
       } else {
-        await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+        await tokenStorage.remove(AUTH_TOKEN_KEY);
         setUser(null);
       }
     } catch {
@@ -85,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       const data = await res.json();
       if (!res.ok) return { success: false, error: data.error ?? "Login failed." };
-      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, data.token);
+      await tokenStorage.set(AUTH_TOKEN_KEY, data.token);
       await fetchUser();
       return { success: true };
     } catch {
@@ -103,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       const data = await res.json();
       if (!res.ok) return { success: false, error: data.error ?? "Registration failed." };
-      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, data.token);
+      await tokenStorage.set(AUTH_TOKEN_KEY, data.token);
       await fetchUser();
       return { success: true };
     } catch {
@@ -113,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+      const token = await tokenStorage.get(AUTH_TOKEN_KEY);
       const apiBase = getApiBaseUrl();
       if (token) {
         await fetch(`${apiBase}/api/auth/logout`, {
@@ -122,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
     } finally {
-      await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+      await tokenStorage.remove(AUTH_TOKEN_KEY);
       setUser(null);
     }
   }, []);
