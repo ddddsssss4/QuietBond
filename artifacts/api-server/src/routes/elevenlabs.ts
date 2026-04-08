@@ -71,6 +71,7 @@ router.post("/elevenlabs/create-agent", async (req: Request, res: Response) => {
     await db
       .update(usersTable)
       .set({
+        elevenLabsVoiceId: voiceId,
         elevenLabsKbId: kb.id,
         elevenLabsAgentId: agent.agent_id,
         personalityData: personalityData,

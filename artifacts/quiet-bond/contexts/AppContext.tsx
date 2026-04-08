@@ -12,10 +12,12 @@ export interface UserProfile {
 
 export interface Match {
   id: string;
-  matchNumber: number;
+  matchedUserId: string;
+  matchNumber?: number;
   compatibilityScore: number;
   tags: string[];
   status: "new" | "talking" | "ended" | "mutual";
+  matchedUser?: { id: string; firstName: string | null; agentId: string | null } | null;
 }
 
 export interface Interaction {
@@ -24,13 +26,12 @@ export interface Interaction {
   title: string;
   subtitle: string;
   timeAgo: string;
+  read?: boolean;
 }
 
 interface AppState {
   onboardingDone: boolean;
   user: UserProfile | null;
-  matches: Match[];
-  interactions: Interaction[];
 }
 
 interface AppContextType extends AppState {
@@ -41,47 +42,6 @@ interface AppContextType extends AppState {
 
 const STORAGE_KEY = "@quietbond_state";
 
-const MOCK_MATCHES: Match[] = [
-  {
-    id: "m1",
-    matchNumber: 21,
-    compatibilityScore: 92,
-    tags: ["Ambitious", "Family-oriented"],
-    status: "talking",
-  },
-  {
-    id: "m2",
-    matchNumber: 18,
-    compatibilityScore: 86,
-    tags: ["Creative", "Introvert"],
-    status: "ended",
-  },
-  {
-    id: "m3",
-    matchNumber: 34,
-    compatibilityScore: 79,
-    tags: ["Adventurous", "Curious"],
-    status: "new",
-  },
-];
-
-const MOCK_INTERACTIONS: Interaction[] = [
-  {
-    id: "i1",
-    type: "liked",
-    title: "Someone liked your vibe",
-    subtitle: "They talked to your AI clone and felt a connection",
-    timeAgo: "2h",
-  },
-  {
-    id: "i2",
-    type: "mutual",
-    title: "Mutual Match!",
-    subtitle: "It's time to meet",
-    timeAgo: "5h",
-  },
-];
-
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -89,8 +49,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>({
     onboardingDone: false,
     user: null,
-    matches: MOCK_MATCHES,
-    interactions: MOCK_INTERACTIONS,
   });
 
   useEffect(() => {
@@ -111,12 +69,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const completeOnboarding = useCallback((user: UserProfile) => {
-    persist({ ...state, onboardingDone: true, user });
-  }, [state, persist]);
+    persist({ onboardingDone: true, user });
+  }, [persist]);
 
   const resetOnboarding = useCallback(() => {
-    persist({ ...state, onboardingDone: false, user: null });
-  }, [state, persist]);
+    persist({ onboardingDone: false, user: null });
+  }, [persist]);
 
   return (
     <AppContext.Provider value={{ ...state, isReady, completeOnboarding, resetOnboarding }}>
@@ -129,4 +87,13 @@ export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used within AppProvider");
   return ctx;
+}
+
+export function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
 }

@@ -32,6 +32,8 @@ function RootLayoutNav() {
       <Stack.Screen name="account-setup" />
       <Stack.Screen name="quiz" />
       <Stack.Screen name="ai-creation" />
+      <Stack.Screen name="ai-chat" />
+      <Stack.Screen name="real-chat" />
       <Stack.Screen name="(tabs)" />
     </Stack>
   );
