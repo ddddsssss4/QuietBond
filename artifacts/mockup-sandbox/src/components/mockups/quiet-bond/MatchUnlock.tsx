@@ -34,7 +34,7 @@ export function MatchUnlock() {
         </h1>
         
         <p className="text-[#9C928C] text-center mb-12 max-w-[280px]">
-          It's a mutual match. Your AIs connected, and you both felt it. Now meet the real person.
+          You both talked to each other's AI clone and felt it. Now meet the real person.
         </p>
 
         {/* Profile Reveal Card */}

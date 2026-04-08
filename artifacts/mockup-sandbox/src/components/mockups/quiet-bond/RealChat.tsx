@@ -42,14 +42,14 @@ export function RealChat() {
         <div className="bg-[#2E2A28]/50 border border-[#4A4440]/30 rounded-2xl p-4 flex gap-3 mx-4 my-2">
           <Lightbulb className="w-4 h-4 text-[#A78A7F] shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs text-[#9C928C] mb-1">Your AIs talked about morning routines.</p>
+            <p className="text-xs text-[#9C928C] mb-1">You talked to her AI clone about morning routines.</p>
             <p className="text-sm text-[#F7F5F2]">"Ask her about how she makes her coffee on quiet Sundays."</p>
           </div>
         </div>
 
         <div className="flex flex-col gap-1 max-w-[85%] self-end">
           <div className="bg-[#3D3733] p-4 rounded-2xl rounded-tr-sm text-[15px] leading-relaxed">
-            Hi Elena. Our AIs seemed to really hit it off. I loved what yours said about finding peace in small moments.
+            Hi Elena. I loved talking to your AI clone — especially what you shared about finding peace in small moments.
           </div>
         </div>
 

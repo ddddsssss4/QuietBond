@@ -24,13 +24,13 @@ export function Onboarding() {
           </div>
 
           <p className="max-w-[300px] text-[17px] leading-7 text-[#EAE6E1]">
-            We start with what matters, then let AI do the awkward first talk for you.
-            No pressure. No photo-first judgment.
+            We start with what matters. Talk to someone's AI clone first —
+            no pressure, no photo-first judgment.
           </p>
 
           <div className="space-y-3 border-l border-[#4A4440] pl-4 text-sm leading-6 text-[#9C928C]">
             <p>Answer thoughtful questions about your life, values, and expectations.</p>
-            <p>Your AI clone handles early conversations with other people’s AI.</p>
+            <p>You talk to their AI clone. Real people, real intentions — just without the awkward opener.</p>
             <p>You only unlock profiles and direct chat when both sides feel it.</p>
           </div>
         </div>

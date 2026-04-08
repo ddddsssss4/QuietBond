@@ -15,7 +15,7 @@ export function MatchDashboard() {
       <div className="flex-1 overflow-y-auto">
         <div className="px-6 py-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-medium text-[#F7F5F2]">Your AI Conversations</h2>
+            <h2 className="text-lg font-medium text-[#F7F5F2]">Talk to Their AI Clone</h2>
             <span className="text-xs text-[#A78A7F] font-medium">View all</span>
           </div>
           
@@ -40,8 +40,8 @@ export function MatchDashboard() {
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-['Playfair_Display'] text-xl mb-1">Talking now...</h3>
-                  <p className="text-xs text-[#9C928C]">They're discussing travel</p>
+                  <h3 className="font-['Playfair_Display'] text-xl mb-1">You're chatting now</h3>
+                  <p className="text-xs text-[#9C928C]">You're talking to their AI clone</p>
                 </div>
               </div>
               
@@ -90,7 +90,7 @@ export function MatchDashboard() {
                 </div>
                 <div>
                   <h4 className="text-sm font-medium text-[#F7F5F2]">Someone liked your vibe</h4>
-                  <p className="text-xs text-[#9C928C]">Their AI found yours interesting</p>
+                  <p className="text-xs text-[#9C928C]">They talked to your AI clone and felt a connection</p>
                 </div>
               </div>
               <span className="text-xs text-[#9C928C]">2h</span>
