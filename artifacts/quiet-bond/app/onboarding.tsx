@@ -100,14 +100,14 @@ export default function OnboardingScreen() {
             Meet people{"\n"}who match{"\n"}your values.
           </Text>
           <Text style={[styles.subtext, { color: "#EAE6E1", fontFamily: "Inter_400Regular" }]}>
-            We start with what matters, then let AI do the awkward first talk for you. No pressure. No photo-first judgment.
+            We start with what matters. Talk to someone's AI clone first — no pressure, no photo-first judgment.
           </Text>
           <View style={[styles.listContainer, { borderLeftColor: colors.border }]}>
             <Text style={[styles.listItem, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
               Answer thoughtful questions about your life, values, and expectations.
             </Text>
             <Text style={[styles.listItem, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-              Your AI clone handles early conversations with other people's AI.
+              You talk to their AI clone. Real people, real intentions — just without the awkward opener.
             </Text>
             <Text style={[styles.listItem, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
               You only unlock profiles and direct chat when both sides feel it.
