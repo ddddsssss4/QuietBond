@@ -1,30 +1,49 @@
 import { Button } from "@/components/ui/button";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export function Onboarding() {
   return (
-    <div className="w-[390px] h-[844px] bg-[#1A1714] text-[#F7F5F2] flex flex-col justify-end p-8 relative overflow-hidden font-sans">
-      {/* Abstract motif */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border-[1px] border-[#4A4440] opacity-50 flex items-center justify-center">
-        <div className="w-48 h-48 rounded-full border-[1px] border-[#A78A7F] opacity-30 flex items-center justify-center">
-          <div className="w-32 h-32 rounded-full border-[1px] border-[#4A4440] opacity-20"></div>
-        </div>
-      </div>
+    <div className="relative flex h-[844px] w-[390px] overflow-hidden bg-[#1A1714] px-6 py-8 text-[#F7F5F2]">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(167,138,127,0.18),_transparent_34%),radial-gradient(circle_at_bottom,_rgba(247,245,242,0.04),_transparent_24%)]" />
+      <div className="absolute left-1/2 top-20 h-56 w-56 -translate-x-1/2 rounded-full border border-[#4A4440]/60" />
+      <div className="absolute left-1/2 top-28 h-40 w-40 -translate-x-1/2 rounded-full border border-[#A78A7F]/30" />
+      <div className="absolute left-1/2 top-36 h-24 w-24 -translate-x-1/2 rounded-full border border-[#4A4440]/40" />
 
-      <div className="relative z-10 space-y-6">
-        <h1 className="font-['Playfair_Display'] text-5xl leading-tight">Quiet<br/>Bond</h1>
-        <p className="text-[#F7F5F2] text-xl font-light">Meet people who match your values, not just your photos.</p>
-        
-        <div className="space-y-2 text-[#9C928C] text-sm leading-relaxed mb-8">
-          <p>1. Answer deep questions about what matters to you.</p>
-          <p>2. Your AI persona talks to other AI personas.</p>
-          <p>3. You only meet when there's a genuine connection.</p>
+      <div className="relative z-10 flex w-full flex-col justify-between">
+        <div className="flex items-center justify-between text-xs tracking-[0.24em] text-[#9C928C]">
+          <span>QUIET BOND</span>
+          <Sparkles className="h-4 w-4" />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <Button className="w-full h-12 rounded-full bg-[#A78A7F] hover:bg-[#8A6A5F] text-[#1A1714] font-medium text-base">
+        <div className="mt-24 space-y-6">
+          <div className="space-y-3">
+            <p className="text-sm uppercase tracking-[0.3em] text-[#A78A7F]">Intentional connection</p>
+            <h1 className="max-w-[280px] font-['Playfair_Display'] text-[54px] leading-[0.95] tracking-[-0.04em]">
+              Meet people who match your values.
+            </h1>
+          </div>
+
+          <p className="max-w-[300px] text-[17px] leading-7 text-[#EAE6E1]">
+            We start with what matters, then let AI do the awkward first talk for you.
+            No pressure. No photo-first judgment.
+          </p>
+
+          <div className="space-y-3 border-l border-[#4A4440] pl-4 text-sm leading-6 text-[#9C928C]">
+            <p>Answer thoughtful questions about your life, values, and expectations.</p>
+            <p>Your AI clone handles early conversations with other people’s AI.</p>
+            <p>You only unlock profiles and direct chat when both sides feel it.</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <Button className="h-12 w-full rounded-full bg-[#A78A7F] text-[#1A1714] hover:bg-[#B29287]">
             Get Started
+            <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
-          <Button variant="ghost" className="w-full h-12 rounded-full text-[#F7F5F2] hover:bg-[#2E2A28] hover:text-[#F7F5F2] text-base">
+          <Button
+            variant="ghost"
+            className="h-12 w-full rounded-full text-[#F7F5F2] hover:bg-[#2E2A28] hover:text-[#F7F5F2]"
+          >
             How it works
           </Button>
         </div>
