@@ -18,6 +18,10 @@ export const usersTable = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   passwordHash: varchar("password_hash"),
+  personalityData: jsonb("personality_data"),
+  elevenLabsVoiceId: varchar("elevenlabs_voice_id"),
+  elevenLabsKbId: varchar("elevenlabs_kb_id"),
+  elevenLabsAgentId: varchar("elevenlabs_agent_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
