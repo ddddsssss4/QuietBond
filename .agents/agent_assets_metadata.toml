@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "zQRwpMoo2_0N9nNTq7UKu"
+uri = "file://artifacts/quiet-bond/assets/images/icon.png"
+type = "image"
+title = "quiet bond app icon"

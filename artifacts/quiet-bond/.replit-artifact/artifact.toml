@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/quiet-bond/"
+title = "Quiet Bond"
+version = "1.0.0"
+id = "artifacts/quiet-bond"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/quiet-bond/" ]
+localPort = 25291
+
+[services.development]
+run = "pnpm --filter @workspace/quiet-bond run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/quiet-bond", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/quiet-bond", "run", "serve" ]
+
+[services.env]
+PORT = "25291"
+BASE_PATH = "/quiet-bond/"

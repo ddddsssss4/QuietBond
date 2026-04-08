@@ -4,6 +4,18 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Artifacts
+
+### Quiet Bond (artifacts/quiet-bond)
+- **Kind**: Expo mobile app (iOS/Android)
+- **Description**: Value-based AI dating app where AI clones handle early conversations
+- **Design system**: Dark espresso (#1A1714 bg, #A78A7F accent, #F7F5F2 text)
+- **Fonts**: PlayfairDisplay_600SemiBold (headings), Inter family (UI)
+- **State**: AsyncStorage via AppContext (no backend)
+- **Screens**: Onboarding → AccountSetup → Quiz → AICreation → Tabs (Home/Conversations/Profile) → AIConversation → Decision → Notification → MatchUnlock → Chat → AISettings
+- **Icons**: lucide-react-native + @expo/vector-icons
+- **Mock matches**: 4 pre-seeded matches including Maya (m3) as mutual match with real chat history
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
