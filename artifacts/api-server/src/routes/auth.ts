@@ -187,6 +187,20 @@ router.get("/callback", async (req: Request, res: Response) => {
   res.redirect(returnTo);
 });
 
+router.get("/auth-complete", (req: Request, res: Response) => {
+  const sid = getSessionId(req) ?? "";
+  const html = `<!DOCTYPE html><html><body><script>
+    try {
+      if (window.opener) {
+        window.opener.postMessage({ type: 'qb_auth_complete', token: '${sid}' }, '*');
+      }
+    } catch(e) {}
+    window.close();
+  </script></body></html>`;
+  res.setHeader("Content-Type", "text/html");
+  res.send(html);
+});
+
 router.get("/logout", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const origin = getOrigin(req);

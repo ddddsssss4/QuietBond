@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, typ
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -41,6 +42,39 @@ function getApiBaseUrl(): string {
 
 function getClientId(): string {
   return process.env.EXPO_PUBLIC_REPL_ID || "";
+}
+
+function loginViaPopup(apiBase: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const loginUrl = `${apiBase}/api/login?returnTo=/api/auth-complete`;
+    const popup = window.open(loginUrl, "qb_auth", "width=520,height=640,left=200,top=100");
+
+    let resolved = false;
+
+    const done = (token: string | null) => {
+      if (resolved) return;
+      resolved = true;
+      clearInterval(closedChecker);
+      window.removeEventListener("message", messageHandler);
+      resolve(token);
+    };
+
+    const messageHandler = (event: MessageEvent) => {
+      if (event.data?.type === "qb_auth_complete") {
+        done(event.data.token || null);
+      }
+    };
+
+    const closedChecker = setInterval(() => {
+      if (popup?.closed) {
+        done(null);
+      }
+    }, 500);
+
+    window.addEventListener("message", messageHandler);
+
+    setTimeout(() => done(null), 5 * 60 * 1000);
+  });
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -121,15 +155,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await SecureStore.setItemAsync(AUTH_TOKEN_KEY, data.token);
           await fetchUser();
         }
-      } catch {
-      }
+      } catch {}
     })();
   }, [response, request, redirectUri, fetchUser]);
 
   const login = useCallback(async (): Promise<boolean> => {
-    if (!request) return false;
     setLoginInProgress(true);
     try {
+      if (Platform.OS === "web") {
+        const apiBase = getApiBaseUrl();
+        if (!apiBase) return false;
+        const token = await loginViaPopup(apiBase);
+        if (token) {
+          await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token);
+          await fetchUser();
+          return true;
+        }
+        return false;
+      }
+
+      if (!request) return false;
       const result = await promptAsync();
       return result.type === "success";
     } catch {
@@ -137,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoginInProgress(false);
     }
-  }, [promptAsync, request]);
+  }, [request, promptAsync, fetchUser]);
 
   const logout = useCallback(async () => {
     try {
