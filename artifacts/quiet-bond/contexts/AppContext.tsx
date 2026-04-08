@@ -39,6 +39,7 @@ interface AppState {
 }
 
 interface AppContextType extends AppState {
+  isReady: boolean;
   completeOnboarding: (user: UserProfile) => void;
   updateMatch: (id: string, updates: Partial<Match>) => void;
   sendMessage: (matchId: string, text: string) => void;
@@ -92,6 +93,7 @@ const MOCK_MATCHES: Match[] = [
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [isReady, setIsReady] = useState(false);
   const [state, setState] = useState<AppState>({
     onboardingDone: false,
     user: null,
@@ -114,6 +116,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setState(saved);
         } catch {}
       }
+      setIsReady(true);
     });
   }, []);
 
@@ -155,7 +158,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state, persist]);
 
   return (
-    <AppContext.Provider value={{ ...state, completeOnboarding, updateMatch, sendMessage, clearNotification, resetOnboarding }}>
+    <AppContext.Provider value={{ ...state, isReady, completeOnboarding, updateMatch, sendMessage, clearNotification, resetOnboarding }}>
       {children}
     </AppContext.Provider>
   );
