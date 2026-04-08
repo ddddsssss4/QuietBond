@@ -9,5 +9,5 @@ export default function RootIndex() {
   if (authLoading || !isReady) return null;
   if (!isAuthenticated) return <Redirect href="/onboarding" />;
   if (!onboardingDone) return <Redirect href="/account-setup" />;
-  return <Redirect href="/ai-creation" />;
+  return <Redirect href="/(tabs)" />;
 }
