@@ -21,6 +21,11 @@ interface SignedUrlData {
   agentId: string;
 }
 
+interface InterestStatus {
+  hasInterested: boolean;
+  isMutual: boolean;
+}
+
 type CallStatus = "idle" | "connecting" | "connected" | "listening" | "speaking" | "ended" | "error";
 
 function buildAgentHtml(signedUrl: string, ownerName: string): string {
@@ -289,11 +294,23 @@ export default function AiChatScreen() {
 
   useEffect(() => {
     if (!matchId) { setError("No match ID provided."); setLoading(false); return; }
-    apiGet<SignedUrlData>(`/elevenlabs/signed-url/${matchId}`).then((res) => {
-      if (res.data) {
-        setSignedUrlData(res.data);
+    Promise.all([
+      apiGet<SignedUrlData>(`/elevenlabs/signed-url/${matchId}`),
+      apiGet<InterestStatus>(`/interactions/${matchId}/status`),
+    ]).then(([urlRes, statusRes]) => {
+      if (urlRes.data) {
+        setSignedUrlData(urlRes.data);
       } else {
-        setError(res.error ?? "Could not load agent.");
+        setError(urlRes.error ?? "Could not load agent.");
+      }
+      if (statusRes.data) {
+        if (statusRes.data.isMutual) {
+          router.replace({ pathname: "/real-chat", params: { matchId } });
+          return;
+        }
+        if (statusRes.data.hasInterested) {
+          setInterested(true);
+        }
       }
       setLoading(false);
     });

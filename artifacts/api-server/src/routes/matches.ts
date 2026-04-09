@@ -167,6 +167,28 @@ router.get("/interactions", async (req: Request, res: Response) => {
   res.json({ interactions: withUsers, notifications });
 });
 
+router.get("/interactions/:matchId/status", async (req: Request, res: Response) => {
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  const [match] = await db.select().from(matchesTable)
+    .where(and(eq(matchesTable.id, req.params.matchId), eq(matchesTable.userId, auth.userId))).limit(1);
+
+  if (!match) { res.status(404).json({ error: "Match not found." }); return; }
+
+  const existing = await db.select().from(interactionsTable)
+    .where(and(
+      eq(interactionsTable.fromUserId, auth.userId),
+      eq(interactionsTable.toUserId, match.matchedUserId),
+      eq(interactionsTable.type, "liked"),
+    )).limit(1);
+
+  const hasInterested = existing.length > 0;
+  const isMutual = match.status === "mutual";
+
+  res.json({ hasInterested, isMutual });
+});
+
 router.post("/interactions/:matchId/interest", async (req: Request, res: Response) => {
   const auth = await requireAuth(req, res);
   if (!auth) return;
@@ -175,6 +197,19 @@ router.post("/interactions/:matchId/interest", async (req: Request, res: Respons
     .where(and(eq(matchesTable.id, req.params.matchId), eq(matchesTable.userId, auth.userId))).limit(1);
 
   if (!match) { res.status(404).json({ error: "Match not found." }); return; }
+
+  const alreadyInteracted = await db.select().from(interactionsTable)
+    .where(and(
+      eq(interactionsTable.fromUserId, auth.userId),
+      eq(interactionsTable.toUserId, match.matchedUserId),
+      eq(interactionsTable.type, "liked"),
+    )).limit(1);
+
+  if (alreadyInteracted.length > 0) {
+    const isMutual = match.status === "mutual";
+    res.json({ success: true, isMutual, alreadySent: true });
+    return;
+  }
 
   await db.insert(interactionsTable).values({
     fromUserId: auth.userId,
@@ -185,7 +220,8 @@ router.post("/interactions/:matchId/interest", async (req: Request, res: Respons
   const reverseInteraction = await db.select().from(interactionsTable)
     .where(and(
       eq(interactionsTable.fromUserId, match.matchedUserId),
-      eq(interactionsTable.toUserId, auth.userId)
+      eq(interactionsTable.toUserId, auth.userId),
+      eq(interactionsTable.type, "liked"),
     )).limit(1);
 
   let isMutual = false;
@@ -203,18 +239,36 @@ router.post("/interactions/:matchId/interest", async (req: Request, res: Respons
         .where(eq(matchesTable.id, reverseMatch[0].id));
     }
 
-    await db.insert(notificationsTable).values([
-      { userId: auth.userId, type: "mutual", fromUserId: match.matchedUserId, title: "Mutual Match!", body: "It's time to meet." },
-      { userId: match.matchedUserId, type: "mutual", fromUserId: auth.userId, title: "Mutual Match!", body: "It's time to meet." },
-    ]);
+    const existingMutualNotif = await db.select().from(notificationsTable)
+      .where(and(
+        eq(notificationsTable.userId, auth.userId),
+        eq(notificationsTable.type, "mutual"),
+        eq(notificationsTable.fromUserId, match.matchedUserId),
+      )).limit(1);
+
+    if (existingMutualNotif.length === 0) {
+      await db.insert(notificationsTable).values([
+        { userId: auth.userId, type: "mutual", fromUserId: match.matchedUserId, title: "Mutual Match!", body: "It's time to meet." },
+        { userId: match.matchedUserId, type: "mutual", fromUserId: auth.userId, title: "Mutual Match!", body: "It's time to meet." },
+      ]);
+    }
   } else {
-    await db.insert(notificationsTable).values({
-      userId: match.matchedUserId,
-      type: "liked",
-      fromUserId: auth.userId,
-      title: "Someone liked your vibe",
-      body: "They talked to your AI clone and felt a connection.",
-    });
+    const existingLikedNotif = await db.select().from(notificationsTable)
+      .where(and(
+        eq(notificationsTable.userId, match.matchedUserId),
+        eq(notificationsTable.type, "liked"),
+        eq(notificationsTable.fromUserId, auth.userId),
+      )).limit(1);
+
+    if (existingLikedNotif.length === 0) {
+      await db.insert(notificationsTable).values({
+        userId: match.matchedUserId,
+        type: "liked",
+        fromUserId: auth.userId,
+        title: "Someone liked your vibe",
+        body: "They talked to your AI clone and felt a connection.",
+      });
+    }
   }
 
   res.json({ success: true, isMutual });
