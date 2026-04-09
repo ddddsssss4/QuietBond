@@ -5,6 +5,7 @@ import elevenLabsRouter from "./elevenlabs";
 import matchesRouter from "./matches";
 import conversationsRouter from "./conversations";
 import chatsRouter from "./chats";
+import profileRouter from "./profile";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(elevenLabsRouter);
 router.use(matchesRouter);
 router.use(conversationsRouter);
 router.use(chatsRouter);
+router.use(profileRouter);
 
 export default router;

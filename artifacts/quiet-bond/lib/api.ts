@@ -40,6 +40,29 @@ export async function apiPost<T = unknown>(
   }
 }
 
+export async function apiPut<T = unknown>(
+  path: string,
+  body: unknown,
+): Promise<{ data?: T; error?: string }> {
+  try {
+    const token = await getToken();
+    const base = getApiBaseUrl();
+    const res = await fetch(`${base}/api${path}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json();
+    if (!res.ok) return { error: json.error ?? "Request failed." };
+    return { data: json as T };
+  } catch (e) {
+    return { error: "Network error. Please try again." };
+  }
+}
+
 export async function apiGet<T = unknown>(path: string): Promise<{ data?: T; error?: string }> {
   try {
     const token = await getToken();

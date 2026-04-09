@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Animated,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -10,14 +13,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Edit2, Play, Settings, Sparkles, Volume2 } from "lucide-react-native";
+import { Camera, Edit2, Play, Plus, Settings, Sparkles, Trash2, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/lib/auth";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPut } from "@/lib/api";
 
 const WAVEFORM_HEIGHTS = [8, 14, 6, 18, 10, 20, 8, 16, 12, 20, 6, 14, 18, 10, 16, 8, 14, 20, 10, 16];
+const MAX_PHOTOS = 6;
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -25,11 +30,16 @@ export default function ProfileScreen() {
   const { user, resetOnboarding } = useApp();
   const { logout } = useAuth();
   const [agentId, setAgentId] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [savingPhotos, setSavingPhotos] = useState(false);
   const waveAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     apiGet<{ agentId: string | null }>("/elevenlabs/status").then((res) => {
       if (res.data?.agentId) setAgentId(res.data.agentId);
+    });
+    apiGet<{ profile: { photos: string[] | null } }>("/profile/me").then((res) => {
+      if (res.data?.profile?.photos) setPhotos(res.data.profile.photos);
     });
   }, []);
 
@@ -81,6 +91,54 @@ export default function ProfileScreen() {
     return "Looking for someone who appreciates quiet moments as much as shared adventures.";
   }, [user?.lookingFor]);
 
+  const savePhotos = useCallback(async (newPhotos: string[]) => {
+    setSavingPhotos(true);
+    await apiPut("/profile/me", { photos: newPhotos });
+    setSavingPhotos(false);
+  }, []);
+
+  const pickPhoto = useCallback(async () => {
+    if (photos.length >= MAX_PHOTOS) {
+      Alert.alert("Limit reached", `You can add up to ${MAX_PHOTOS} photos.`);
+      return;
+    }
+
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Allow access to your photo library to add photos.");
+      return;
+    }
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: "images",
+      allowsEditing: true,
+      aspect: [4, 5],
+      quality: 0.45,
+      base64: true,
+    });
+
+    if (result.canceled || !result.assets?.[0]) return;
+
+    const asset = result.assets[0];
+    const dataUri = asset.base64
+      ? `data:image/jpeg;base64,${asset.base64}`
+      : asset.uri;
+
+    const updated = [...photos, dataUri];
+    setPhotos(updated);
+    await savePhotos(updated);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [photos, savePhotos]);
+
+  const removePhoto = useCallback(async (index: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const updated = photos.filter((_, i) => i !== index);
+    setPhotos(updated);
+    await savePhotos(updated);
+  }, [photos, savePhotos]);
+
   const handleLogout = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     resetOnboarding();
@@ -94,7 +152,6 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header row */}
       <View style={[styles.header, { paddingTop: topPad + 12 }]}>
         <View style={{ width: 36 }} />
         <View style={{ flex: 1 }} />
@@ -137,9 +194,61 @@ export default function ProfileScreen() {
           </Text>
         </View>
 
+        {/* Photos section */}
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: `${colors.border}4D` }]}>
+          <View style={styles.photoHeader}>
+            <View style={styles.cardTitleRow}>
+              <Camera size={14} color={colors.accent} />
+              <Text style={[styles.cardLabel, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
+                MY PHOTOS
+              </Text>
+            </View>
+            <View style={styles.photoMeta}>
+              {savingPhotos && <ActivityIndicator size="small" color={colors.accent} />}
+              <Text style={[styles.photoCount, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+                {photos.length}/{MAX_PHOTOS}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.photoGrid}>
+            {photos.map((uri, i) => (
+              <View key={i} style={styles.photoWrap}>
+                <Image source={{ uri }} style={styles.photoThumb} resizeMode="cover" />
+                <Pressable
+                  style={[styles.removeBtn, { backgroundColor: colors.background }]}
+                  onPress={() => removePhoto(i)}
+                  hitSlop={4}
+                >
+                  <Trash2 size={12} color="#9C5F5F" />
+                </Pressable>
+              </View>
+            ))}
+            {photos.length < MAX_PHOTOS && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.addPhotoBtn,
+                  { backgroundColor: colors.surfaceVariant, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+                ]}
+                onPress={pickPhoto}
+              >
+                <Plus size={22} color={colors.mutedForeground} />
+                <Text style={[styles.addPhotoText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+                  Add photo
+                </Text>
+              </Pressable>
+            )}
+          </View>
+
+          {photos.length === 0 && (
+            <Text style={[styles.photoHint, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+              Add photos so your mutual matches can see you. Up to {MAX_PHOTOS} photos.
+            </Text>
+          )}
+        </View>
+
         {/* AI Persona card */}
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: `${colors.border}4D` }]}>
-          {/* Accent glow corner */}
           <View style={[styles.cardGlow, { backgroundColor: `${colors.accent}0D` }]} />
 
           <View style={styles.cardHeader}>
@@ -170,7 +279,6 @@ export default function ProfileScreen() {
             {aiPersonaText}
           </Text>
 
-          {/* Waveform player */}
           <View style={[styles.player, { backgroundColor: `${colors.background}80` }]}>
             <Pressable style={[styles.playBtn, { backgroundColor: colors.surfaceVariant }]}>
               <Play size={13} color={colors.foreground} fill={colors.foreground} />
@@ -237,7 +345,6 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* Sign out */}
         <Pressable
           style={({ pressed }) => [
             styles.signOutBtn,
@@ -341,6 +448,56 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   configBtnText: { fontSize: 12 },
+
+  photoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  photoMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  photoCount: { fontSize: 12 },
+  photoGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  photoWrap: {
+    position: "relative",
+  },
+  photoThumb: {
+    width: 88,
+    height: 110,
+    borderRadius: 12,
+  },
+  removeBtn: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addPhotoBtn: {
+    width: 88,
+    height: 110,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  addPhotoText: { fontSize: 11 },
+  photoHint: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
 
   aiPersonaText: { fontSize: 13, lineHeight: 20 },
 

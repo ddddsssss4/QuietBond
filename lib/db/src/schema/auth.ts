@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const sessionsTable = pgTable(
   "sessions",
@@ -22,6 +22,9 @@ export const usersTable = pgTable("users", {
   elevenLabsVoiceId: varchar("elevenlabs_voice_id"),
   elevenLabsKbId: varchar("elevenlabs_kb_id"),
   elevenLabsAgentId: varchar("elevenlabs_agent_id"),
+  photos: jsonb("photos").$type<string[]>(),
+  bio: text("bio"),
+  age: integer("age"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

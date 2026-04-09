@@ -33,16 +33,20 @@ lib/
 4. **Quiz** — values, lifestyle, hobbies, partner traits, deal-breakers
 5. **AI Creation** — voice recording (expo-av), ElevenLabs voice clone + agent build
 6. **Match Dashboard** (tabs/index) — horizontal scroll of matches with compatibility scores; fetches real `/api/matches`
-7. **Explore** (tabs/explore) — discover more matches
+7. **Explore** (tabs/explore) — mutual matches browser: full profile view (photos, bio, personality, values) + link to real chat
 8. **AI Chat** (ai-chat) — text chat with a match's AI clone via OpenRouter; heart button to express interest
 9. **Real Chat** (real-chat) — unlocked after mutual interest; real person-to-person chat
 10. **Messages** (tabs/messages) — list of all unlocked real chats
-11. **Profile** (tabs/profile) — view/edit own profile
+11. **Profile** (tabs/profile) — view/edit own profile; photo gallery (up to 6 photos via expo-image-picker, stored as base64 in DB)
 
 ## API Routes
 - `POST /api/auth/signup` / `POST /api/auth/login` / `POST /api/auth/logout`
 - `POST /api/create-agent` — ElevenLabs voice clone + knowledge base + conversational agent
 - `GET /api/me` — current user
+- `GET /api/profile/me` — own full profile (photos, bio, age)
+- `PUT /api/profile/me` — update own profile (photos, bio, age)
+- `GET /api/profile/mutual-matches` — all mutual matches with full profiles
+- `GET /api/profile/:userId` — full profile of a mutual match
 - `GET /api/matches` — fetch/create potential matches (auto-generates from other users)
 - `PATCH /api/matches/:id/status` — update match status
 - `GET /api/interactions` — notifications + interactions received
@@ -58,7 +62,7 @@ lib/
 - `POST /api/real-chats/:id/messages` — send real message
 
 ## Database Tables
-- `users` — auth + profile + ElevenLabs IDs + personalityData
+- `users` — auth + profile + ElevenLabs IDs + personalityData + `photos` (jsonb array) + `bio` (text) + `age` (integer)
 - `sessions` — express session store
 - `matches` — potential pairs with compatibility score + status
 - `ai_conversations` — who is talking to whose AI clone
