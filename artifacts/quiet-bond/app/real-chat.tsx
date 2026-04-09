@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Send, Unlock } from "lucide-react-native";
+import { UserAvatar } from "@/components/UserAvatar";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { apiGet, apiPost } from "@/lib/api";
@@ -118,9 +119,7 @@ export default function RealChatScreen() {
           <ChevronLeft size={24} color={colors.mutedForeground} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <View style={[styles.headerAvatar, { backgroundColor: `${colors.accent}22` }]}>
-            <Text style={{ fontSize: 18 }}>✨</Text>
-          </View>
+          <UserAvatar name={otherName} size={36} />
           <View>
             <Text style={[styles.headerName, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
               {otherName}
@@ -191,7 +190,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, gap: 12 },
   headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   headerName: { fontSize: 16 },
   unlockedBadge: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   unlockedText: { fontSize: 11, color: "#7A9E87" },

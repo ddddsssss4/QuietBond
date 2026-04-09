@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Heart, Mic, MicOff, PhoneOff } from "lucide-react-native";
+import { UserAvatar } from "@/components/UserAvatar";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { apiGet, apiPost } from "@/lib/api";
@@ -321,9 +322,7 @@ export default function AiChatScreen() {
           <ChevronLeft size={24} color={colors.mutedForeground} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <View style={[styles.headerAvatar, { backgroundColor: `${colors.accent}22` }]}>
-            <Text style={{ fontSize: 18 }}>🎙️</Text>
-          </View>
+          <UserAvatar name={signedUrlData?.ownerName ?? "AI"} size={36} variant="ai" />
           <View>
             <Text style={[styles.headerName, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
               {signedUrlData?.ownerName ?? "Loading…"}'s AI Clone
@@ -358,7 +357,7 @@ export default function AiChatScreen() {
         </View>
       ) : error ? (
         <View style={styles.centered}>
-          <Text style={{ fontSize: 40, marginBottom: 16 }}>🤖</Text>
+          <UserAvatar name="AI" size={64} variant="ai" />
           <Text style={[styles.errorTitle, { color: colors.foreground, fontFamily: "PlayfairDisplay_600SemiBold" }]}>
             AI Clone Unavailable
           </Text>
@@ -448,7 +447,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, gap: 12,
   },
   headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+
   headerName: { fontSize: 15 },
   headerSub: { fontSize: 11 },
   heartBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
