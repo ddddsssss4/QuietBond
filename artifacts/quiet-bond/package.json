@@ -56,6 +56,7 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
+    "@11labs/client": "^0.2.0",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "expo-auth-session": "~7.0.10",
     "expo-av": "^16.0.8",

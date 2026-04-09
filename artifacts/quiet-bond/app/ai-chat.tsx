@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -6,12 +6,12 @@ import {
   StyleSheet,
   Text,
   View,
+  Animated,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, Heart, PhoneOff } from "lucide-react-native";
+import { ChevronLeft, Heart, Mic, MicOff, PhoneOff } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { WebView } from "react-native-webview";
 import { useColors } from "@/hooks/useColors";
 import { apiGet, apiPost } from "@/lib/api";
 
@@ -20,6 +20,8 @@ interface SignedUrlData {
   ownerName: string;
   agentId: string;
 }
+
+type CallStatus = "idle" | "connecting" | "connected" | "listening" | "speaking" | "ended" | "error";
 
 function buildAgentHtml(signedUrl: string, ownerName: string): string {
   return `<!DOCTYPE html>
@@ -44,7 +46,6 @@ function buildAgentHtml(signedUrl: string, ownerName: string): string {
       font-family: -apple-system, sans-serif;
       font-size: 15px;
       color: #9C928C;
-      letter-spacing: 0.2px;
     }
     elevenlabs-convai {
       --el-convai-widget-size: 88px;
@@ -54,11 +55,7 @@ function buildAgentHtml(signedUrl: string, ownerName: string): string {
 <body>
   <p class="label">${ownerName}'s AI Clone</p>
   <elevenlabs-convai signed-url="${signedUrl}"></elevenlabs-convai>
-  <script
-    src="https://elevenlabs.io/convai-widget/index.js"
-    async
-    type="text/javascript"
-  ></script>
+  <script src="https://elevenlabs.io/convai-widget/index.js" async type="text/javascript"></script>
   <script>
     window.addEventListener('load', function () {
       var el = document.querySelector('elevenlabs-convai');
@@ -73,6 +70,221 @@ function buildAgentHtml(signedUrl: string, ownerName: string): string {
   </script>
 </body>
 </html>`;
+}
+
+function NativeVoiceWidget({ signedUrl, ownerName, onCallStart, onCallEnd }: {
+  signedUrl: string;
+  ownerName: string;
+  onCallStart?: () => void;
+  onCallEnd?: () => void;
+}) {
+  const { WebView } = require("react-native-webview");
+  return (
+    <WebView
+      source={{ html: buildAgentHtml(signedUrl, ownerName) }}
+      style={styles.webview}
+      originWhitelist={["*"]}
+      javaScriptEnabled
+      domStorageEnabled
+      mediaPlaybackRequiresUserAction={false}
+      allowsInlineMediaPlayback
+      mediaCapturePermissionGrantType="grant"
+      onMessage={(event: any) => {
+        try {
+          const msg = JSON.parse(event.nativeEvent.data) as { type: string };
+          if (msg.type === "call_started") onCallStart?.();
+          if (msg.type === "call_ended") onCallEnd?.();
+        } catch {}
+      }}
+    />
+  );
+}
+
+function WebVoiceWidget({ signedUrl, ownerName, onStatusChange }: {
+  signedUrl: string;
+  ownerName: string;
+  onStatusChange?: (status: CallStatus) => void;
+}) {
+  const colors = useColors();
+  const [status, setStatus] = useState<CallStatus>("idle");
+  const [muted, setMuted] = useState(false);
+  const [transcript, setTranscript] = useState<Array<{ role: "agent" | "user"; text: string }>>([]);
+  const conversationRef = useRef<any>(null);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  const updateStatus = useCallback((s: CallStatus) => {
+    setStatus(s);
+    onStatusChange?.(s);
+  }, [onStatusChange]);
+
+  useEffect(() => {
+    if (status === "speaking" || status === "listening") {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, { toValue: 1.18, duration: 700, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+        ])
+      ).start();
+    } else {
+      pulseAnim.stopAnimation();
+      pulseAnim.setValue(1);
+    }
+  }, [status, pulseAnim]);
+
+  const startCall = async () => {
+    if (status !== "idle" && status !== "ended") return;
+    updateStatus("connecting");
+    try {
+      const { Conversation } = await import("@11labs/client");
+      const conv = await (Conversation as any).startSession({
+        signedUrl,
+        onConnect: () => updateStatus("listening"),
+        onDisconnect: () => {
+          conversationRef.current = null;
+          updateStatus("ended");
+        },
+        onModeChange: ({ mode }: { mode: string }) => {
+          updateStatus(mode === "speaking" ? "speaking" : "listening");
+        },
+        onMessage: ({ message, source }: { message: string; source: string }) => {
+          if (message) {
+            setTranscript((prev) => [
+              ...prev.slice(-6),
+              { role: source === "ai" ? "agent" : "user", text: message },
+            ]);
+          }
+        },
+        onError: (err: string) => {
+          console.error("ElevenLabs error:", err);
+          updateStatus("error");
+          conversationRef.current = null;
+        },
+      });
+      conversationRef.current = conv;
+    } catch (e) {
+      console.error("Failed to start conversation:", e);
+      updateStatus("error");
+    }
+  };
+
+  const endCall = async () => {
+    if (conversationRef.current) {
+      await conversationRef.current.endSession();
+      conversationRef.current = null;
+    }
+    updateStatus("ended");
+  };
+
+  const toggleMute = async () => {
+    if (!conversationRef.current) return;
+    const next = !muted;
+    setMuted(next);
+    conversationRef.current.setMicMuted?.(next);
+  };
+
+  const isActive = status === "connected" || status === "listening" || status === "speaking";
+
+  const orbColor = status === "speaking"
+    ? colors.accent
+    : status === "listening"
+    ? "#7BB8A8"
+    : `${colors.accent}55`;
+
+  const statusLabel: Record<CallStatus, string> = {
+    idle: `Tap to talk with ${ownerName}'s AI Clone`,
+    connecting: "Connecting…",
+    connected: "Connected",
+    listening: "Listening…",
+    speaking: `${ownerName}'s AI is speaking…`,
+    ended: "Conversation ended",
+    error: "Connection failed — tap to retry",
+  };
+
+  return (
+    <View style={styles.webVoiceContainer}>
+      {/* Transcript */}
+      {transcript.length > 0 && (
+        <View style={[styles.transcriptBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          {transcript.slice(-3).map((t, i) => (
+            <View key={i} style={[styles.transcriptRow, t.role === "user" && styles.transcriptUser]}>
+              <Text style={[
+                styles.transcriptText,
+                { color: t.role === "agent" ? colors.foreground : colors.accent, fontFamily: "Inter_400Regular" }
+              ]}>
+                {t.role === "agent" ? `🎙 ${ownerName}: ` : "You: "}
+                <Text style={{ color: colors.mutedForeground }}>{t.text}</Text>
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Orb */}
+      <View style={styles.orbSection}>
+        <Pressable onPress={isActive ? undefined : startCall} style={styles.orbWrap}>
+          <Animated.View style={[
+            styles.orbOuter,
+            { borderColor: orbColor, transform: [{ scale: pulseAnim }] }
+          ]}>
+            <Animated.View style={[styles.orbInner, { backgroundColor: orbColor }]}>
+              {status === "connecting"
+                ? <ActivityIndicator color="#fff" size="small" />
+                : <Mic size={28} color="#fff" />}
+            </Animated.View>
+          </Animated.View>
+        </Pressable>
+
+        <Text style={[styles.statusLabel, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+          {statusLabel[status]}
+        </Text>
+      </View>
+
+      {/* Controls */}
+      {isActive && (
+        <View style={styles.controlRow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.controlBtn,
+              { backgroundColor: muted ? `${colors.accent}33` : colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }
+            ]}
+            onPress={toggleMute}
+          >
+            {muted ? <MicOff size={20} color={colors.accent} /> : <Mic size={20} color={colors.mutedForeground} />}
+            <Text style={[styles.controlBtnText, { color: muted ? colors.accent : colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+              {muted ? "Unmute" : "Mute"}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.controlBtn,
+              { backgroundColor: "#3D1E1E", borderColor: "#6B2A2A", opacity: pressed ? 0.7 : 1 }
+            ]}
+            onPress={endCall}
+          >
+            <PhoneOff size={20} color="#E57373" />
+            <Text style={[styles.controlBtnText, { color: "#E57373", fontFamily: "Inter_400Regular" }]}>
+              End Call
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
+      {status === "ended" && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.retryBtn,
+            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }
+          ]}
+          onPress={startCall}
+        >
+          <Text style={[styles.retryBtnText, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
+            Start another conversation
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
 }
 
 export default function AiChatScreen() {
@@ -105,10 +317,7 @@ export default function AiChatScreen() {
   };
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
-
-  const agentHtml = signedUrlData
-    ? buildAgentHtml(signedUrlData.signedUrl, signedUrlData.ownerName)
-    : null;
+  const isWeb = Platform.OS === "web";
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -169,30 +378,49 @@ export default function AiChatScreen() {
             <Text style={[styles.backBtnText, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>Go Back</Text>
           </Pressable>
         </View>
+      ) : isWeb ? (
+        <WebVoiceWidget
+          signedUrl={signedUrlData!.signedUrl}
+          ownerName={signedUrlData!.ownerName}
+          onStatusChange={(s) => setCallActive(s === "connected" || s === "listening" || s === "speaking")}
+        />
       ) : (
         <View style={styles.webviewContainer}>
-          <WebView
-            source={{ html: agentHtml! }}
-            style={styles.webview}
-            originWhitelist={["*"]}
-            javaScriptEnabled
-            domStorageEnabled
-            mediaPlaybackRequiresUserAction={false}
-            allowsInlineMediaPlayback
-            mediaCapturePermissionGrantType="grant"
-            onMessage={(event) => {
-              try {
-                const msg = JSON.parse(event.nativeEvent.data) as { type: string };
-                if (msg.type === "call_started") setCallActive(true);
-                if (msg.type === "call_ended") setCallActive(false);
-              } catch {}
-            }}
+          <NativeVoiceWidget
+            signedUrl={signedUrlData!.signedUrl}
+            ownerName={signedUrlData!.ownerName}
+            onCallStart={() => setCallActive(true)}
+            onCallEnd={() => setCallActive(false)}
           />
         </View>
       )}
 
-      {/* Bottom hint */}
-      {!loading && !error && (
+      {/* Bottom bar (native / idle web) */}
+      {!loading && !error && !isWeb && (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 16, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          {!interested ? (
+            <Pressable
+              style={({ pressed }) => [styles.interestBtn, { backgroundColor: `${colors.accent}18`, borderColor: `${colors.accent}44`, opacity: pressed ? 0.8 : 1 }]}
+              onPress={expressInterest}
+            >
+              <Heart size={16} color={colors.accent} />
+              <Text style={[styles.interestBtnText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>
+                I'm interested in this person
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.interestedConfirm, { backgroundColor: `${colors.accent}18` }]}>
+              <Heart size={16} color={colors.accent} fill={colors.accent} />
+              <Text style={[styles.interestBtnText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>
+                Interest sent! They'll be notified.
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* Interest button shown inline for web after a conversation */}
+      {!loading && !error && isWeb && (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 8 : 16), backgroundColor: colors.background, borderTopColor: colors.border }]}>
           {!interested ? (
             <Pressable
@@ -212,9 +440,6 @@ export default function AiChatScreen() {
               </Text>
             </View>
           )}
-          <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-            Tap the mic button inside the widget to start the voice call
-          </Text>
         </View>
       )}
     </View>
@@ -258,4 +483,70 @@ const styles = StyleSheet.create({
   },
   interestBtnText: { fontSize: 14 },
   hint: { fontSize: 12, textAlign: "center", lineHeight: 18 },
+
+  webVoiceContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    gap: 24,
+  },
+  transcriptBox: {
+    width: "100%",
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
+    maxHeight: 180,
+  },
+  transcriptRow: { gap: 2 },
+  transcriptUser: { alignItems: "flex-end" },
+  transcriptText: { fontSize: 13, lineHeight: 19 },
+  orbSection: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 20,
+  },
+  orbWrap: { alignItems: "center", justifyContent: "center" },
+  orbOuter: {
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orbInner: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statusLabel: { fontSize: 14, textAlign: "center", lineHeight: 20 },
+  controlRow: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+    justifyContent: "center",
+  },
+  controlBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  controlBtnText: { fontSize: 14 },
+  retryBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  retryBtnText: { fontSize: 14 },
 });
