@@ -43,16 +43,20 @@ export default function TabLayout() {
         tabBarStyle: {
           position: "absolute",
           bottom: isWeb ? 28 : 24,
-          left: "5%",
-          right: "5%",
-          width: "90%",
-          marginHorizontal: "5%",
+          left: 24,
+          right: 24,
           backgroundColor: "transparent",
           borderTopWidth: 0,
           elevation: 0,
           height: 64,
           borderRadius: 32,
           overflow: "hidden",
+        },
+        tabBarItemStyle: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          height: 64,
         },
         tabBarBackground: () =>
           isIOS ? (
