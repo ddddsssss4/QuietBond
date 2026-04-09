@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { useApp, timeAgo, type Match, type Interaction } from "@/contexts/AppContext";
 import { apiGet } from "@/lib/api";
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface ApiMatch {
   id: string;
@@ -83,9 +84,7 @@ function MatchCard({ match, index }: { match: Match; index: number }) {
       </View>
 
       <View style={styles.cardBody}>
-        <View style={[styles.avatar, { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
-          <View style={[styles.avatarInner, { backgroundColor: `${isTalking || isMutual ? colors.accent : colors.mutedForeground}22` }]} />
-        </View>
+        <UserAvatar name={match.matchedUser?.firstName ?? "?"} size={56} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.cardStatus, { color: isEnded ? colors.mutedForeground : colors.foreground, fontFamily: "PlayfairDisplay_600SemiBold" }]}>
             {isMutual ? "Mutual Match!" : isTalking ? "You're chatting now" : isEnded ? "Ended" : "New match"}
@@ -136,10 +135,7 @@ function InteractionRow({ item }: { item: Interaction }) {
     >
       <View style={styles.interactionLeft}>
         <View style={styles.interactionAvatarWrap}>
-          <View style={[styles.interactionAvatar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            {!isMutual && <Sparkles size={20} color={colors.accent} />}
-            {isMutual && <View style={[styles.mutualAvatarFill, { backgroundColor: `${colors.accent}33` }]} />}
-          </View>
+          <UserAvatar name={item.fromUserName ?? "?"} size={48} />
           <View style={[styles.interactionDot, { backgroundColor: isMutual ? "#7A9E87" : colors.accent, borderColor: colors.background }]} />
         </View>
         <View style={{ flex: 1 }}>
@@ -311,8 +307,6 @@ const styles = StyleSheet.create({
   scoreBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   scoreText: { fontSize: 11 },
   cardBody: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 20, zIndex: 1 },
-  avatar: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  avatarInner: { width: 44, height: 44, borderRadius: 22 },
   cardStatus: { fontSize: 18, lineHeight: 24, marginBottom: 3 },
   cardSub: { fontSize: 12, lineHeight: 17 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, zIndex: 1 },
@@ -322,8 +316,6 @@ const styles = StyleSheet.create({
   interactionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, borderRadius: 20, borderWidth: 1 },
   interactionLeft: { flexDirection: "row", alignItems: "center", gap: 14, flex: 1 },
   interactionAvatarWrap: { position: "relative" },
-  interactionAvatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  mutualAvatarFill: { width: "100%", height: "100%" },
   interactionDot: { position: "absolute", bottom: -2, right: -2, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
   interactionTitle: { fontSize: 14, marginBottom: 2 },
   interactionSub: { fontSize: 12, lineHeight: 17 },
