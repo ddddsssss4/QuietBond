@@ -108,7 +108,6 @@ function WebVoiceWidget({ signedUrl, ownerName, onStatusChange }: {
   const colors = useColors();
   const [status, setStatus] = useState<CallStatus>("idle");
   const [muted, setMuted] = useState(false);
-  const [transcript, setTranscript] = useState<Array<{ role: "agent" | "user"; text: string }>>([]);
   const conversationRef = useRef<any>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -145,14 +144,6 @@ function WebVoiceWidget({ signedUrl, ownerName, onStatusChange }: {
         },
         onModeChange: ({ mode }: { mode: string }) => {
           updateStatus(mode === "speaking" ? "speaking" : "listening");
-        },
-        onMessage: ({ message, source }: { message: string; source: string }) => {
-          if (message) {
-            setTranscript((prev) => [
-              ...prev.slice(-6),
-              { role: source === "ai" ? "agent" : "user", text: message },
-            ]);
-          }
         },
         onError: (err: string) => {
           console.error("ElevenLabs error:", err);
@@ -202,26 +193,23 @@ function WebVoiceWidget({ signedUrl, ownerName, onStatusChange }: {
 
   return (
     <View style={styles.webVoiceContainer}>
-      {/* Transcript */}
-      {transcript.length > 0 && (
-        <View style={[styles.transcriptBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {transcript.slice(-3).map((t, i) => (
-            <View key={i} style={[styles.transcriptRow, t.role === "user" && styles.transcriptUser]}>
-              <Text style={[
-                styles.transcriptText,
-                { color: t.role === "agent" ? colors.foreground : colors.accent, fontFamily: "Inter_400Regular" }
-              ]}>
-                {t.role === "agent" ? `🎙 ${ownerName}: ` : "You: "}
-                <Text style={{ color: colors.mutedForeground }}>{t.text}</Text>
-              </Text>
-            </View>
-          ))}
+      <View style={styles.webVoiceCard}>
+        <View style={styles.voiceTop}>
+          <View style={[styles.voiceBadge, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Text style={[styles.voiceBadgeText, { color: colors.mutedForeground, fontFamily: "Inter_500Medium" }]}>
+              {status === "idle" ? "Ready" : status === "connecting" ? "Connecting" : status === "ended" ? "Ended" : "Live"}
+            </Text>
+          </View>
+          <Text style={[styles.voiceTitle, { color: colors.foreground, fontFamily: "PlayfairDisplay_600SemiBold" }]}>
+            {ownerName}&apos;s AI Clone
+          </Text>
+          <Text style={[styles.voiceSubtitle, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+            Tap the mic to start a voice conversation. Use mute or end call when needed.
+          </Text>
         </View>
-      )}
 
-      {/* Orb */}
-      <View style={styles.orbSection}>
-        <Pressable onPress={isActive ? undefined : startCall} style={styles.orbWrap}>
+        <View style={styles.orbSection}>
+          <Pressable onPress={isActive ? undefined : startCall} style={styles.orbWrap}>
           <Animated.View style={[
             styles.orbOuter,
             { borderColor: orbColor, transform: [{ scale: pulseAnim }] }
@@ -237,52 +225,54 @@ function WebVoiceWidget({ signedUrl, ownerName, onStatusChange }: {
         <Text style={[styles.statusLabel, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
           {statusLabel[status]}
         </Text>
-      </View>
-
-      {/* Controls */}
-      {isActive && (
-        <View style={styles.controlRow}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.controlBtn,
-              { backgroundColor: muted ? `${colors.accent}33` : colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }
-            ]}
-            onPress={toggleMute}
-          >
-            {muted ? <MicOff size={20} color={colors.accent} /> : <Mic size={20} color={colors.mutedForeground} />}
-            <Text style={[styles.controlBtnText, { color: muted ? colors.accent : colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-              {muted ? "Unmute" : "Mute"}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.controlBtn,
-              { backgroundColor: "#3D1E1E", borderColor: "#6B2A2A", opacity: pressed ? 0.7 : 1 }
-            ]}
-            onPress={endCall}
-          >
-            <PhoneOff size={20} color="#E57373" />
-            <Text style={[styles.controlBtnText, { color: "#E57373", fontFamily: "Inter_400Regular" }]}>
-              End Call
-            </Text>
-          </Pressable>
         </View>
-      )}
 
-      {status === "ended" && (
-        <Pressable
-          style={({ pressed }) => [
-            styles.retryBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }
-          ]}
-          onPress={startCall}
-        >
-          <Text style={[styles.retryBtnText, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
-            Start another conversation
-          </Text>
-        </Pressable>
-      )}
+        <View style={styles.controlPanel}>
+          <View style={styles.controlRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.controlBtn,
+                { backgroundColor: muted ? `${colors.accent}33` : colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }
+              ]}
+              onPress={toggleMute}
+              disabled={!isActive}
+            >
+              {muted ? <MicOff size={18} color={colors.accent} /> : <Mic size={18} color={colors.mutedForeground} />}
+              <Text style={[styles.controlBtnText, { color: muted ? colors.accent : colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+                {muted ? "Unmute" : "Mute"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.controlBtn,
+                { backgroundColor: "#3D1E1E", borderColor: "#6B2A2A", opacity: pressed ? 0.7 : 1 }
+              ]}
+              onPress={endCall}
+              disabled={!isActive}
+            >
+              <PhoneOff size={18} color="#E57373" />
+              <Text style={[styles.controlBtnText, { color: "#E57373", fontFamily: "Inter_400Regular" }]}>
+                End Call
+              </Text>
+            </Pressable>
+          </View>
+
+          {status === "ended" && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.retryBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }
+              ]}
+              onPress={startCall}
+            >
+              <Text style={[styles.retryBtnText, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
+                Start another conversation
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
@@ -421,7 +411,7 @@ export default function AiChatScreen() {
 
       {/* Interest button shown inline for web after a conversation */}
       {!loading && !error && isWeb && (
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 8 : 16), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8, backgroundColor: colors.background, borderTopColor: colors.border }]}>
           {!interested ? (
             <Pressable
               style={({ pressed }) => [styles.interestBtn, { backgroundColor: `${colors.accent}18`, borderColor: `${colors.accent}44`, opacity: pressed ? 0.8 : 1 }]}
@@ -486,28 +476,39 @@ const styles = StyleSheet.create({
 
   webVoiceContainer: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 32,
-    paddingHorizontal: 24,
-    gap: 24,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 12,
   },
-  transcriptBox: {
-    width: "100%",
-    borderRadius: 16,
+  webVoiceCard: {
+    flex: 1,
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.02)",
     borderWidth: 1,
-    padding: 16,
-    gap: 10,
-    maxHeight: 180,
+    borderColor: "rgba(255,255,255,0.06)",
+    padding: 20,
+    justifyContent: "space-between",
+    gap: 20,
   },
-  transcriptRow: { gap: 2 },
-  transcriptUser: { alignItems: "flex-end" },
-  transcriptText: { fontSize: 13, lineHeight: 19 },
+  voiceTop: {
+    alignItems: "center",
+    gap: 10,
+    paddingTop: 8,
+  },
+  voiceBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  voiceBadgeText: { fontSize: 12, letterSpacing: 0.4 },
+  voiceTitle: { fontSize: 24, textAlign: "center" },
+  voiceSubtitle: { fontSize: 14, textAlign: "center", lineHeight: 20, maxWidth: 300 },
   orbSection: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
+    gap: 18,
   },
   orbWrap: { alignItems: "center", justifyContent: "center" },
   orbOuter: {
@@ -526,6 +527,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statusLabel: { fontSize: 14, textAlign: "center", lineHeight: 20 },
+  controlPanel: {
+    gap: 12,
+    alignItems: "center",
+  },
   controlRow: {
     flexDirection: "row",
     gap: 12,
@@ -536,10 +541,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 20,
     borderWidth: 1,
+    minWidth: 118,
+    justifyContent: "center",
   },
   controlBtnText: { fontSize: 14 },
   retryBtn: {
