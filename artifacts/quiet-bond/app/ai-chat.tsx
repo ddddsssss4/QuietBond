@@ -11,7 +11,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Heart, Mic, MicOff, PhoneOff } from "lucide-react-native";
-import { UserAvatar } from "@/components/UserAvatar";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 import { apiGet, apiPost } from "@/lib/api";
@@ -322,7 +321,9 @@ export default function AiChatScreen() {
           <ChevronLeft size={24} color={colors.mutedForeground} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <UserAvatar name={signedUrlData?.ownerName ?? "AI"} size={36} variant="ai" />
+          <View style={[styles.micOrb, { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
+            <Mic size={16} color={colors.mutedForeground} />
+          </View>
           <View>
             <Text style={[styles.headerName, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
               {signedUrlData?.ownerName ?? "Loading…"}'s AI Clone
@@ -357,7 +358,9 @@ export default function AiChatScreen() {
         </View>
       ) : error ? (
         <View style={styles.centered}>
-          <UserAvatar name="AI" size={64} variant="ai" />
+          <View style={[styles.errorOrb, { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
+            <MicOff size={28} color={colors.mutedForeground} />
+          </View>
           <Text style={[styles.errorTitle, { color: colors.foreground, fontFamily: "PlayfairDisplay_600SemiBold" }]}>
             AI Clone Unavailable
           </Text>
@@ -447,6 +450,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, gap: 12,
   },
   headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  micOrb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  errorOrb: { width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginBottom: 4 },
 
   headerName: { fontSize: 15 },
   headerSub: { fontSize: 11 },
