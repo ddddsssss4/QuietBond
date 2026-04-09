@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Audio } from "expo-av";
 import React, { useEffect, useRef, useState } from "react";
@@ -36,7 +36,14 @@ const VOICE_PROMPT =
 export default function AICreationScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useApp();
+  const { user, completeOnboarding } = useApp();
+  const params = useLocalSearchParams<{
+    name?: string;
+    age?: string;
+    gender?: string;
+    lookingFor?: string;
+    answers?: string;
+  }>();
   const [phase, setPhase] = useState<Phase>("voice_prompt");
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
@@ -110,14 +117,17 @@ export default function AICreationScreen() {
     setCompletedSteps(new Set());
     setErrorMsg(null);
 
-    const userName = user?.name ?? "User";
-    const personalityData = {
-      name: userName,
-      age: user?.age,
-      gender: user?.gender,
-      lookingFor: user?.lookingFor,
-      quizAnswers: user?.personality ? JSON.parse(user.personality) : {},
-    };
+    const userName = params.name || user?.name || "User";
+    const age = params.age || user?.age || "";
+    const gender = params.gender || user?.gender || "";
+    const lookingFor = params.lookingFor || user?.lookingFor || "";
+    const quizAnswers = params.answers
+      ? (() => { try { return JSON.parse(params.answers!); } catch { return {}; } })()
+      : user?.personality
+      ? (() => { try { return JSON.parse(user.personality); } catch { return {}; } })()
+      : {};
+
+    const personalityData = { name: userName, age, gender, lookingFor, quizAnswers };
 
     try {
       let voiceId: string | null = clonedVoiceId;
@@ -148,6 +158,15 @@ export default function AICreationScreen() {
       if (agentResult.error) throw new Error(agentResult.error);
       setCompletedSteps((s) => new Set([...s, "kb", "agent"]));
       setCurrentStep(null);
+
+      completeOnboarding({
+        name: userName,
+        age: String(age),
+        gender: String(gender),
+        lookingFor: String(lookingFor),
+        values: Array.isArray(quizAnswers.values) ? quizAnswers.values : [],
+        personality: JSON.stringify(quizAnswers),
+      });
 
       await new Promise((r) => setTimeout(r, 600));
       setPhase("done");

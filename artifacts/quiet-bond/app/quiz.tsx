@@ -5,7 +5,6 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft } from "lucide-react-native";
 import { useColors } from "@/hooks/useColors";
-import { useApp } from "@/contexts/AppContext";
 
 const SECTIONS = [
   {
@@ -76,7 +75,6 @@ export default function QuizScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ name: string; age: string; gender: string; lookingFor: string }>();
-  const { completeOnboarding } = useApp();
   const [sectionIndex, setSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
 
@@ -97,15 +95,16 @@ export default function QuizScreen() {
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isLast) {
-      completeOnboarding({
-        name: params.name ?? "",
-        age: params.age ?? "",
-        gender: params.gender ?? "",
-        lookingFor: params.lookingFor ?? "",
-        values: (answers["values"] as string[]) ?? [],
-        personality: JSON.stringify(answers),
+      router.push({
+        pathname: "/ai-creation",
+        params: {
+          name: params.name ?? "",
+          age: params.age ?? "",
+          gender: params.gender ?? "",
+          lookingFor: params.lookingFor ?? "",
+          answers: JSON.stringify(answers),
+        },
       });
-      router.push("/ai-creation");
     } else {
       setSectionIndex(sectionIndex + 1);
     }
