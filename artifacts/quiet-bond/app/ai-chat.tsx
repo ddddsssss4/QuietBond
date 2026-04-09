@@ -1,101 +1,101 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, Send, Heart } from "lucide-react-native";
+import { ChevronLeft, Heart, PhoneOff } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { WebView } from "react-native-webview";
 import { useColors } from "@/hooks/useColors";
 import { apiGet, apiPost } from "@/lib/api";
 
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  createdAt: string;
+interface SignedUrlData {
+  signedUrl: string;
+  ownerName: string;
+  agentId: string;
 }
 
-interface ConversationData {
-  conversation: { id: string; status: string; ownerUserId: string };
-  messages: Message[];
-  owner: { id: string; firstName: string | null; agentId: string | null } | null;
+function buildAgentHtml(signedUrl: string, ownerName: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #1A1714;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .label {
+      position: fixed;
+      top: 24px; left: 0; right: 0;
+      text-align: center;
+      font-family: -apple-system, sans-serif;
+      font-size: 15px;
+      color: #9C928C;
+      letter-spacing: 0.2px;
+    }
+    elevenlabs-convai {
+      --el-convai-widget-size: 88px;
+    }
+  </style>
+</head>
+<body>
+  <p class="label">${ownerName}'s AI Clone</p>
+  <elevenlabs-convai signed-url="${signedUrl}"></elevenlabs-convai>
+  <script
+    src="https://elevenlabs.io/convai-widget/index.js"
+    async
+    type="text/javascript"
+  ></script>
+  <script>
+    window.addEventListener('load', function () {
+      var el = document.querySelector('elevenlabs-convai');
+      if (!el) return;
+      el.addEventListener('elevenlabs-convai:call_started', function () {
+        try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'call_started' })); } catch(e){}
+      });
+      el.addEventListener('elevenlabs-convai:call_ended', function () {
+        try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'call_ended' })); } catch(e){}
+      });
+    });
+  </script>
+</body>
+</html>`;
 }
 
 export default function AiChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { matchId, conversationId: existingConvoId } = useLocalSearchParams<{ matchId: string; conversationId?: string }>();
-  const [convoId, setConvoId] = useState<string | null>(existingConvoId ?? null);
-  const [ownerName, setOwnerName] = useState("their");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  const { matchId } = useLocalSearchParams<{ matchId: string }>();
+  const [signedUrlData, setSignedUrlData] = useState<SignedUrlData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [interested, setInterested] = useState(false);
-  const flatListRef = useRef<FlatList>(null);
-
-  const loadOrCreate = useCallback(async () => {
-    setLoading(true);
-    if (existingConvoId) {
-      const res = await apiGet<ConversationData>(`/ai-conversations/${existingConvoId}`);
-      if (res.data) {
-        setMessages(res.data.messages as Message[]);
-        setOwnerName(res.data.owner?.firstName ?? "them");
-        setConvoId(existingConvoId);
-      }
-    } else if (matchId) {
-      const res = await apiPost<ConversationData>("/ai-conversations", { matchId });
-      if (res.data) {
-        setMessages(res.data.messages as Message[]);
-        setOwnerName(res.data.owner?.firstName ?? "them");
-        setConvoId(res.data.conversation.id);
-      }
-    }
-    setLoading(false);
-  }, [matchId, existingConvoId]);
-
-  useEffect(() => { loadOrCreate(); }, [loadOrCreate]);
+  const [callActive, setCallActive] = useState(false);
 
   useEffect(() => {
-    if (messages.length > 0) {
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-    }
-  }, [messages]);
-
-  const sendMessage = async () => {
-    if (!input.trim() || !convoId || sending) return;
-    const text = input.trim();
-    setInput("");
-    setSending(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    const tempId = `temp-${Date.now()}`;
-    const tempMsg: Message = { id: tempId, role: "user", content: text, createdAt: new Date().toISOString() };
-    setMessages((prev) => [...prev, tempMsg]);
-
-    const res = await apiPost<{ userMessage: Message; assistantMessage: Message }>(
-      `/ai-conversations/${convoId}/messages`,
-      { content: text }
-    );
-
-    if (res.data) {
-      setMessages((prev) => [
-        ...prev.filter((m) => m.id !== tempId),
-        res.data!.userMessage,
-        res.data!.assistantMessage,
-      ]);
-    }
-    setSending(false);
-  };
+    if (!matchId) { setError("No match ID provided."); setLoading(false); return; }
+    apiGet<SignedUrlData>(`/elevenlabs/signed-url/${matchId}`).then((res) => {
+      if (res.data) {
+        setSignedUrlData(res.data);
+      } else {
+        setError(res.error ?? "Could not load agent.");
+      }
+      setLoading(false);
+    });
+  }, [matchId]);
 
   const expressInterest = async () => {
     if (!matchId || interested) return;
@@ -104,150 +104,158 @@ export default function AiChatScreen() {
     await apiPost(`/interactions/${matchId}/interest`, {});
   };
 
-  const endConversation = async () => {
-    if (!convoId) return;
-    await apiPost(`/ai-conversations/${convoId}/end`, {});
-    router.back();
-  };
-
-  const renderMessage = ({ item }: { item: Message }) => {
-    const isUser = item.role === "user";
-    return (
-      <View style={[styles.msgRow, isUser ? styles.msgRowRight : styles.msgRowLeft]}>
-        {!isUser && (
-          <View style={[styles.aiBubbleAvatar, { backgroundColor: `${colors.accent}22` }]}>
-            <Text style={{ fontSize: 11, color: colors.accent }}>AI</Text>
-          </View>
-        )}
-        <View style={[
-          styles.bubble,
-          isUser
-            ? [styles.userBubble, { backgroundColor: colors.accent }]
-            : [styles.aiBubble, { backgroundColor: colors.surface, borderColor: colors.border }],
-        ]}>
-          <Text style={[styles.bubbleText, { color: isUser ? colors.primaryForeground : colors.foreground, fontFamily: "Inter_400Regular" }]}>
-            {item.content}
-          </Text>
-        </View>
-      </View>
-    );
-  };
-
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
+  const agentHtml = signedUrlData
+    ? buildAgentHtml(signedUrlData.signedUrl, signedUrlData.ownerName)
+    : null;
+
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={topPad + 60}
-    >
-      <View style={[styles.header, { paddingTop: topPad + 12, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border, backgroundColor: colors.background }]}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <ChevronLeft size={24} color={colors.mutedForeground} />
         </Pressable>
         <View style={styles.headerCenter}>
           <View style={[styles.headerAvatar, { backgroundColor: `${colors.accent}22` }]}>
-            <Text style={{ fontSize: 16 }}>🤖</Text>
+            <Text style={{ fontSize: 18 }}>🎙️</Text>
           </View>
           <View>
             <Text style={[styles.headerName, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>
-              {ownerName}'s AI Clone
+              {signedUrlData?.ownerName ?? "Loading…"}'s AI Clone
             </Text>
             <Text style={[styles.headerSub, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-              AI-powered · not {ownerName} directly
+              Voice conversation · powered by ElevenLabs
             </Text>
           </View>
         </View>
         <Pressable
-          style={({ pressed }) => [styles.interestBtn, { borderColor: interested ? colors.accent : colors.border, opacity: pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [
+            styles.heartBtn,
+            { borderColor: interested ? colors.accent : colors.border, opacity: pressed ? 0.7 : 1 },
+          ]}
           onPress={expressInterest}
         >
-          <Heart size={16} color={interested ? colors.accent : colors.mutedForeground} fill={interested ? colors.accent : "none"} />
+          <Heart
+            size={17}
+            color={interested ? colors.accent : colors.mutedForeground}
+            fill={interested ? colors.accent : "none"}
+          />
         </Pressable>
       </View>
 
+      {/* Body */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.accent} />
+        <View style={styles.centered}>
+          <ActivityIndicator color={colors.accent} size="large" />
           <Text style={[styles.loadingText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-            Starting conversation…
+            Connecting to AI clone…
           </Text>
         </View>
-      ) : (
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={[styles.messageList, { paddingBottom: insets.bottom + 80 }]}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
-
-      <View style={[styles.inputBar, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: insets.bottom + (Platform.OS === "web" ? 8 : 4) }]}>
-        {!interested && (
+      ) : error ? (
+        <View style={styles.centered}>
+          <Text style={{ fontSize: 40, marginBottom: 16 }}>🤖</Text>
+          <Text style={[styles.errorTitle, { color: colors.foreground, fontFamily: "PlayfairDisplay_600SemiBold" }]}>
+            AI Clone Unavailable
+          </Text>
+          <Text style={[styles.errorBody, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+            {error}
+          </Text>
           <Pressable
-            style={({ pressed }) => [styles.likeBtn, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
-            onPress={expressInterest}
+            style={({ pressed }) => [styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }]}
+            onPress={() => router.back()}
           >
-            <Heart size={14} color={colors.mutedForeground} />
-            <Text style={[styles.likeBtnText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>I'm interested</Text>
-          </Pressable>
-        )}
-        {interested && (
-          <View style={[styles.interestedBadge, { backgroundColor: `${colors.accent}22` }]}>
-            <Heart size={14} color={colors.accent} fill={colors.accent} />
-            <Text style={[styles.likeBtnText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>Interest sent!</Text>
-          </View>
-        )}
-        <View style={[styles.inputRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TextInput
-            style={[styles.input, { color: colors.foreground, fontFamily: "Inter_400Regular" }]}
-            value={input}
-            onChangeText={setInput}
-            placeholder={`Ask ${ownerName}'s AI clone…`}
-            placeholderTextColor={colors.mutedForeground}
-            multiline
-            maxLength={500}
-            onSubmitEditing={sendMessage}
-          />
-          <Pressable
-            style={({ pressed }) => [styles.sendBtn, { backgroundColor: input.trim() ? colors.accent : colors.surfaceVariant, opacity: pressed ? 0.8 : 1 }]}
-            onPress={sendMessage}
-            disabled={!input.trim() || sending}
-          >
-            {sending ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : <Send size={16} color={colors.primaryForeground} />}
+            <Text style={[styles.backBtnText, { color: colors.foreground, fontFamily: "Inter_500Medium" }]}>Go Back</Text>
           </Pressable>
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      ) : (
+        <View style={styles.webviewContainer}>
+          <WebView
+            source={{ html: agentHtml! }}
+            style={styles.webview}
+            originWhitelist={["*"]}
+            javaScriptEnabled
+            domStorageEnabled
+            mediaPlaybackRequiresUserAction={false}
+            allowsInlineMediaPlayback
+            mediaCapturePermissionGrantType="grant"
+            onMessage={(event) => {
+              try {
+                const msg = JSON.parse(event.nativeEvent.data) as { type: string };
+                if (msg.type === "call_started") setCallActive(true);
+                if (msg.type === "call_ended") setCallActive(false);
+              } catch {}
+            }}
+          />
+        </View>
+      )}
+
+      {/* Bottom hint */}
+      {!loading && !error && (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 8 : 16), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          {!interested ? (
+            <Pressable
+              style={({ pressed }) => [styles.interestBtn, { backgroundColor: `${colors.accent}18`, borderColor: `${colors.accent}44`, opacity: pressed ? 0.8 : 1 }]}
+              onPress={expressInterest}
+            >
+              <Heart size={16} color={colors.accent} />
+              <Text style={[styles.interestBtnText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>
+                I'm interested in this person
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.interestedConfirm, { backgroundColor: `${colors.accent}18` }]}>
+              <Heart size={16} color={colors.accent} fill={colors.accent} />
+              <Text style={[styles.interestBtnText, { color: colors.accent, fontFamily: "Inter_500Medium" }]}>
+                Interest sent! They'll be notified.
+              </Text>
+            </View>
+          )}
+          <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+            Tap the mic button inside the widget to start the voice call
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, gap: 12 },
+  header: {
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 16, paddingBottom: 12,
+    borderBottomWidth: 1, gap: 12,
+  },
   headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   headerName: { fontSize: 15 },
   headerSub: { fontSize: 11 },
-  interestBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  heartBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 32 },
   loadingText: { fontSize: 14 },
-  messageList: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
-  msgRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
-  msgRowLeft: { justifyContent: "flex-start" },
-  msgRowRight: { justifyContent: "flex-end" },
-  aiBubbleAvatar: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  bubble: { maxWidth: "78%", borderRadius: 18, padding: 12 },
-  userBubble: { borderBottomRightRadius: 4 },
-  aiBubble: { borderWidth: 1, borderBottomLeftRadius: 4 },
-  bubbleText: { fontSize: 15, lineHeight: 22 },
-  inputBar: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, gap: 8 },
-  likeBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
-  interestedBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
-  likeBtnText: { fontSize: 13 },
-  inputRow: { flexDirection: "row", alignItems: "flex-end", borderRadius: 24, borderWidth: 1, paddingLeft: 16, paddingRight: 6, paddingVertical: 6, gap: 8 },
-  input: { flex: 1, fontSize: 15, maxHeight: 100, paddingVertical: 6 },
-  sendBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  errorTitle: { fontSize: 22, textAlign: "center", marginBottom: 8 },
+  errorBody: { fontSize: 14, textAlign: "center", lineHeight: 22 },
+  backBtn: { marginTop: 8, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20, borderWidth: 1 },
+  backBtnText: { fontSize: 14 },
+  webviewContainer: { flex: 1 },
+  webview: { flex: 1, backgroundColor: "#1A1714" },
+  bottomBar: {
+    paddingHorizontal: 20, paddingTop: 12,
+    borderTopWidth: 1, gap: 8,
+  },
+  interestBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderRadius: 20, borderWidth: 1,
+    justifyContent: "center",
+  },
+  interestedConfirm: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderRadius: 20, justifyContent: "center",
+  },
+  interestBtnText: { fontSize: 14 },
+  hint: { fontSize: 12, textAlign: "center", lineHeight: 18 },
 });

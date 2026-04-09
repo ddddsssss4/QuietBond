@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { eq } from "drizzle-orm";
-import { db, usersTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
+import { db, usersTable, matchesTable } from "@workspace/db";
 import { getSessionId, getSession } from "../lib/auth";
 import { cloneVoice, createKnowledgeBase, createAgent } from "../lib/elevenlabs";
 
@@ -96,6 +96,59 @@ router.get("/elevenlabs/status", async (req: Request, res: Response) => {
     kbId: user?.elevenLabsKbId ?? null,
     agentId: user?.elevenLabsAgentId ?? null,
   });
+});
+
+router.get("/elevenlabs/signed-url/:matchId", async (req: Request, res: Response) => {
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  const [match] = await db
+    .select()
+    .from(matchesTable)
+    .where(and(eq(matchesTable.id, req.params.matchId), eq(matchesTable.userId, auth.userId)))
+    .limit(1);
+
+  if (!match) {
+    res.status(404).json({ error: "Match not found." });
+    return;
+  }
+
+  const [owner] = await db
+    .select({ firstName: usersTable.firstName, agentId: usersTable.elevenLabsAgentId })
+    .from(usersTable)
+    .where(eq(usersTable.id, match.matchedUserId))
+    .limit(1);
+
+  if (!owner?.agentId) {
+    res.status(404).json({ error: "This person has not created their AI clone yet." });
+    return;
+  }
+
+  try {
+    const key = process.env.ELEVENLABS_API_KEY;
+    const signedRes = await fetch(
+      `https://api.elevenlabs.io/v1/convai/conversation/get_signed_url?agent_id=${owner.agentId}`,
+      { headers: { "xi-api-key": key! } }
+    );
+
+    if (!signedRes.ok) {
+      const err = await signedRes.text();
+      res.status(500).json({ error: `ElevenLabs error: ${err}` });
+      return;
+    }
+
+    const { signed_url } = (await signedRes.json()) as { signed_url: string };
+
+    await db
+      .update(matchesTable)
+      .set({ status: "talking", updatedAt: new Date() })
+      .where(eq(matchesTable.id, match.id));
+
+    res.json({ signedUrl: signed_url, ownerName: owner.firstName ?? "them", agentId: owner.agentId });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Failed to get signed URL";
+    res.status(500).json({ error: msg });
+  }
 });
 
 function buildPersonalityText(data: Record<string, unknown>, name: string): string {
