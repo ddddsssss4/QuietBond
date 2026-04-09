@@ -303,7 +303,11 @@ export default function AiChatScreen() {
     if (!matchId || interested) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setInterested(true);
-    await apiPost(`/interactions/${matchId}/interest`, {});
+    const res = await apiPost<{ success: boolean; isMutual: boolean }>(`/interactions/${matchId}/interest`, {});
+    if (res.data?.isMutual) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace({ pathname: "/real-chat", params: { matchId } });
+    }
   };
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
