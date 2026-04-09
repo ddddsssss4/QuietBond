@@ -17,13 +17,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/lib/auth";
-import { useApp } from "@/contexts/AppContext";
 
 export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { login, register, isAuthenticated } = useAuth();
-  const { isReady, onboardingDone } = useApp();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [mode, setMode] = useState<"signin" | "register">("register");
@@ -35,10 +33,10 @@ export default function OnboardingScreen() {
   const [error, setError] = useState("");
 
   React.useEffect(() => {
-    if (isAuthenticated && isReady) {
-      router.replace(onboardingDone ? "/(tabs)" : "/account-setup");
+    if (isAuthenticated) {
+      router.replace("/");
     }
-  }, [isAuthenticated, isReady, onboardingDone]);
+  }, [isAuthenticated]);
 
   const handleSubmit = async () => {
     setError("");
@@ -58,7 +56,7 @@ export default function OnboardingScreen() {
     setSubmitting(false);
     if (result.success) {
       setModalVisible(false);
-      router.replace(onboardingDone ? "/(tabs)" : "/account-setup");
+      router.replace("/");
     } else {
       setError(result.error ?? "Something went wrong.");
     }

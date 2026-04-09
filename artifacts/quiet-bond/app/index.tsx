@@ -3,26 +3,32 @@ import { Redirect } from "expo-router";
 import { useAuth } from "@/lib/auth";
 import { apiGet } from "@/lib/api";
 
+type RouteStatus = "loading" | "unauthenticated" | "needs-setup" | "ready";
+
 export default function RootIndex() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [checking, setChecking] = useState(false);
-  const [setupDone, setSetupDone] = useState(false);
+  const [status, setStatus] = useState<RouteStatus>("loading");
 
   useEffect(() => {
+    if (authLoading) return;
+
     if (!isAuthenticated) {
-      setSetupDone(false);
+      setStatus("unauthenticated");
       return;
     }
-    setChecking(true);
+
+    setStatus("loading");
     apiGet<{ agentId: string | null }>("/elevenlabs/status")
       .then((res) => {
-        setSetupDone(!!res.data?.agentId);
+        setStatus(res.data?.agentId ? "ready" : "needs-setup");
       })
-      .finally(() => setChecking(false));
-  }, [isAuthenticated]);
+      .catch(() => {
+        setStatus("needs-setup");
+      });
+  }, [authLoading, isAuthenticated]);
 
-  if (authLoading || checking) return null;
-  if (!isAuthenticated) return <Redirect href="/onboarding" />;
-  if (!setupDone) return <Redirect href="/account-setup" />;
+  if (status === "loading") return null;
+  if (status === "unauthenticated") return <Redirect href="/onboarding" />;
+  if (status === "needs-setup") return <Redirect href="/account-setup" />;
   return <Redirect href="/(tabs)" />;
 }
