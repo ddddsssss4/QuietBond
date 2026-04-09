@@ -27,6 +27,9 @@ export interface Interaction {
   subtitle: string;
   timeAgo: string;
   read?: boolean;
+  fromUserId?: string;
+  fromUserName?: string;
+  fromUserAgentId?: string | null;
 }
 
 interface AppState {

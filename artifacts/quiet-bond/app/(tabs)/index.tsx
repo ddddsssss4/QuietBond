@@ -40,6 +40,7 @@ interface ApiNotification {
   body: string | null;
   read: boolean;
   createdAt: string;
+  fromUser?: { id: string; firstName: string | null; agentId: string | null } | null;
 }
 
 function MatchCard({ match, index }: { match: Match; index: number }) {
@@ -110,13 +111,28 @@ function InteractionRow({ item }: { item: Interaction }) {
   const colors = useColors();
   const isMutual = item.type === "mutual";
 
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (item.fromUserId) {
+      router.push({
+        pathname: "/liked-me",
+        params: {
+          fromUserId: item.fromUserId,
+          fromUserName: item.fromUserName ?? "Someone",
+          fromUserAgentId: item.fromUserAgentId ?? "",
+          notificationId: item.id,
+        },
+      });
+    }
+  };
+
   return (
     <Pressable
       style={({ pressed }) => [
         styles.interactionRow,
         { backgroundColor: colors.background, borderColor: colors.surface, opacity: pressed ? 0.8 : 1 },
       ]}
-      onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+      onPress={handlePress}
     >
       <View style={styles.interactionLeft}>
         <View style={styles.interactionAvatarWrap}>
@@ -175,6 +191,9 @@ export default function MatchDashboardScreen() {
           subtitle: n.body ?? "",
           timeAgo: timeAgo(n.createdAt),
           read: n.read,
+          fromUserId: n.fromUser?.id,
+          fromUserName: n.fromUser?.firstName ?? undefined,
+          fromUserAgentId: n.fromUser?.agentId ?? null,
         });
       }
     }

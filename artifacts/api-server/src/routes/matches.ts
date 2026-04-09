@@ -80,6 +80,48 @@ router.get("/matches", async (req: Request, res: Response) => {
   res.json({ matches: matchesWithUsers });
 });
 
+router.get("/matches/for-user/:targetUserId", async (req: Request, res: Response) => {
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  const { targetUserId } = req.params;
+
+  const [existing] = await db.select().from(matchesTable)
+    .where(and(eq(matchesTable.userId, auth.userId), eq(matchesTable.matchedUserId, targetUserId)))
+    .limit(1);
+
+  if (existing) {
+    const [other] = await db.select({
+      id: usersTable.id, firstName: usersTable.firstName, agentId: usersTable.elevenLabsAgentId,
+    }).from(usersTable).where(eq(usersTable.id, targetUserId)).limit(1);
+    return res.json({ match: { ...existing, matchedUser: other ?? null } });
+  }
+
+  const [me] = await db.select().from(usersTable).where(eq(usersTable.id, auth.userId)).limit(1);
+  const [other] = await db.select().from(usersTable).where(eq(usersTable.id, targetUserId)).limit(1);
+
+  if (!other) { res.status(404).json({ error: "User not found." }); return; }
+
+  const score = calcCompatibility(
+    me?.personalityData as Record<string, unknown> | null,
+    other?.personalityData as Record<string, unknown> | null
+  );
+
+  const [newMatch] = await db.insert(matchesTable).values({
+    userId: auth.userId,
+    matchedUserId: targetUserId,
+    compatibilityScore: score,
+    status: "new",
+  }).returning();
+
+  res.json({
+    match: {
+      ...newMatch,
+      matchedUser: { id: other.id, firstName: other.firstName, agentId: other.elevenLabsAgentId },
+    },
+  });
+});
+
 router.patch("/matches/:id/status", async (req: Request, res: Response) => {
   const auth = await requireAuth(req, res);
   if (!auth) return;
@@ -109,8 +151,18 @@ router.get("/interactions", async (req: Request, res: Response) => {
     })
   );
 
-  const notifications = await db.select().from(notificationsTable)
+  const rawNotifications = await db.select().from(notificationsTable)
     .where(eq(notificationsTable.userId, auth.userId));
+
+  const notifications = await Promise.all(
+    rawNotifications.map(async (n) => {
+      if (!n.fromUserId) return { ...n, fromUser: null };
+      const [from] = await db
+        .select({ id: usersTable.id, firstName: usersTable.firstName, agentId: usersTable.elevenLabsAgentId })
+        .from(usersTable).where(eq(usersTable.id, n.fromUserId)).limit(1);
+      return { ...n, fromUser: from ?? null };
+    })
+  );
 
   res.json({ interactions: withUsers, notifications });
 });
