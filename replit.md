@@ -62,7 +62,7 @@ lib/
 - `POST /api/real-chats/:id/messages` — send real message
 
 ## Database Tables
-- `users` — auth + profile + ElevenLabs IDs + personalityData + `photos` (jsonb array) + `bio` (text) + `age` (integer)
+- `users` — auth + profile + ElevenLabs IDs + personalityData + `photos` (jsonb array) + `bio` (text); age lives in `personalityData.age`
 - `sessions` — express session store
 - `matches` — potential pairs with compatibility score + status
 - `ai_conversations` — who is talking to whose AI clone

@@ -24,7 +24,6 @@ router.get("/profile/me", async (req: Request, res: Response) => {
     email: usersTable.email,
     photos: usersTable.photos,
     bio: usersTable.bio,
-    age: usersTable.age,
     personalityData: usersTable.personalityData,
   }).from(usersTable).where(eq(usersTable.id, auth.userId)).limit(1);
 
@@ -36,14 +35,13 @@ router.put("/profile/me", async (req: Request, res: Response) => {
   const auth = await requireAuth(req, res);
   if (!auth) return;
 
-  const { photos, bio, age } = req.body ?? {};
+  const { photos, bio } = req.body ?? {};
 
-  const setClause: { photos?: string[]; bio?: string; age?: number; updatedAt: Date } = {
+  const setClause: { photos?: string[]; bio?: string; updatedAt: Date } = {
     updatedAt: new Date(),
   };
   if (Array.isArray(photos)) setClause.photos = (photos as unknown[]).slice(0, 6).filter((p) => typeof p === "string") as string[];
   if (typeof bio === "string") setClause.bio = bio.trim().slice(0, 500);
-  if (typeof age === "number" && age > 0) setClause.age = age;
 
   const [updated] = await db.update(usersTable)
     .set(setClause)
@@ -52,7 +50,6 @@ router.put("/profile/me", async (req: Request, res: Response) => {
       id: usersTable.id,
       photos: usersTable.photos,
       bio: usersTable.bio,
-      age: usersTable.age,
     });
 
   res.json({ profile: updated });
@@ -75,7 +72,6 @@ router.get("/profile/mutual-matches", async (req: Request, res: Response) => {
         firstName: usersTable.firstName,
         photos: usersTable.photos,
         bio: usersTable.bio,
-        age: usersTable.age,
         personalityData: usersTable.personalityData,
         agentId: usersTable.elevenLabsAgentId,
       }).from(usersTable).where(eq(usersTable.id, m.matchedUserId)).limit(1);
@@ -115,7 +111,6 @@ router.get("/profile/:userId", async (req: Request, res: Response) => {
     firstName: usersTable.firstName,
     photos: usersTable.photos,
     bio: usersTable.bio,
-    age: usersTable.age,
     personalityData: usersTable.personalityData,
     agentId: usersTable.elevenLabsAgentId,
   }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);

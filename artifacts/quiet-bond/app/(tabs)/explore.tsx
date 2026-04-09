@@ -19,6 +19,7 @@ import { apiGet } from "@/lib/api";
 import { UserAvatar } from "@/components/UserAvatar";
 
 interface PersonalityData {
+  age?: string;
   quizAnswers?: {
     lifestyle?: string;
     hobbies?: string;
@@ -37,7 +38,6 @@ interface MutualMatch {
     firstName: string | null;
     photos: string[] | null;
     bio: string | null;
-    age: number | null;
     personalityData: PersonalityData | null;
     agentId: string | null;
   } | null;
@@ -46,6 +46,7 @@ interface MutualMatch {
 function parsePersonality(pd: PersonalityData | null) {
   const qa = pd?.quizAnswers ?? {};
   return {
+    age: pd?.age ?? null,
     lifestyle: qa.lifestyle ?? null,
     hobbies: qa.hobbies ?? null,
     values: Array.isArray(qa.values) ? qa.values : [],
@@ -110,10 +111,10 @@ function ProfileDetail({ match, onBack }: { match: MutualMatch; onBack: () => vo
 
   const person = match.matchedUser;
   const name = person?.firstName ?? "Unknown";
-  const age = person?.age ? `, ${person.age}` : "";
+  const p = parsePersonality(person?.personalityData ?? null);
+  const age = p.age ? `, ${p.age}` : "";
   const photos = person?.photos ?? [];
   const bio = person?.bio ?? null;
-  const p = parsePersonality(person?.personalityData ?? null);
 
   const chips: Array<{ label: string; accent: boolean }> = [
     ...(p.lifestyle ? [{ label: p.lifestyle, accent: false }] : []),
@@ -225,8 +226,8 @@ function MatchCard({ match, onPress }: { match: MutualMatch; onPress: () => void
   const colors = useColors();
   const name = match.matchedUser?.firstName ?? "Unknown";
   const photos = match.matchedUser?.photos ?? [];
-  const age = match.matchedUser?.age ? `, ${match.matchedUser.age}` : "";
   const p = parsePersonality(match.matchedUser?.personalityData ?? null);
+  const age = p.age ? `, ${p.age}` : "";
   const tagline = p.hobbies ?? p.lifestyle ?? null;
 
   return (
